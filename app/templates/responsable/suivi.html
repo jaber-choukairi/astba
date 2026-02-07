@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Suivi des Élèves - ASTBA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">A</div>
+                    <div class="sidebar-logo-text">
+                        <h1>ASTBA</h1>
+                        <p>Gestion de Formation</p>
+                    </div>
+                </div>
+            </div>
+
+            <nav class="sidebar-nav">
+                <p class="sidebar-section-title">Menu Principal</p>
+                <a href="/responsable/dashboard" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="layout-dashboard"
+                            style="width:20px;height:20px;"></i></div>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/responsable/formations" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="book-open" style="width:20px;height:20px;"></i></div>
+                    <span>Formations</span>
+                </a>
+                <a href="/responsable/affectations" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="users-round" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Affectations</span>
+                </a>
+                <a href="/responsable/suivi" class="sidebar-link active">
+                    <div class="sidebar-link-icon"><i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Suivi</span>
+                    <span class="sidebar-badge sidebar-badge-accent">Live</span>
+                </a>
+            </nav>
+
+            <div class="sidebar-footer">
+                <div class="sidebar-profile">
+                    <img src="https://ui-avatars.com/api/?name=Marie+Dupont&background=FBBF24&color=1E3A8A&bold=true"
+                        alt="User" class="sidebar-profile-avatar">
+                    <div class="sidebar-profile-info">
+                        <div class="sidebar-profile-name">Marie Dupont</div>
+                        <div class="sidebar-profile-role">Responsable</div>
+                    </div>
+                </div>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- Navbar -->
+            <header class="navbar">
+                <div class="navbar-content">
+                    <div class="navbar-left">
+                        <button onclick="toggleSidebar()" class="btn btn-icon btn-outline" id="menuBtn"
+                            style="display:none;">
+                            <i data-lucide="menu" style="width:20px;height:20px;"></i>
+                        </button>
+                        <div>
+                            <div class="navbar-title">Suivi des Élèves</div>
+                            <div class="navbar-subtitle">Progression et certifications</div>
+                        </div>
+                    </div>
+                    <div class="navbar-right">
+                        <button onclick="exportData('pdf')" class="btn btn-outline">
+                            <i data-lucide="file-text" style="width:18px;height:18px;color:#ef4444;"></i>
+                            <span>PDF</span>
+                        </button>
+                        <button onclick="exportData('csv')" class="btn btn-outline">
+                            <i data-lucide="file-spreadsheet"
+                                style="width:18px;height:18px;color:var(--accent-500);"></i>
+                            <span>CSV</span>
+                        </button>
+                        <div class="navbar-user">
+                            <img src="https://ui-avatars.com/api/?name=Marie+Dupont&background=1E3A8A&color=fff"
+                                alt="User" class="navbar-avatar">
+                            <button onclick="logout()" class="btn btn-sm btn-outline">
+                                <i data-lucide="log-out" style="width:16px;height:16px;"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Filters -->
+                <div class="card" style="padding:16px;margin-bottom:24px;">
+                    <div class="flex items-center gap-md" style="flex-wrap:wrap;">
+                        <div class="input-icon" style="flex:1;min-width:200px;">
+                            <i data-lucide="search" class="input-icon-left" style="width:20px;height:20px;"></i>
+                            <input type="text" id="searchStudent" class="form-control"
+                                placeholder="Rechercher un élève..." onkeyup="filterStudents()">
+                        </div>
+                        <select id="formationFilter" class="form-control" style="width:auto;"
+                            onchange="filterStudents()">
+                            <option value="all">Toutes formations</option>
+                            <option value="dev-web">Développement Web</option>
+                            <option value="data-science">Data Science</option>
+                            <option value="leadership">Leadership</option>
+                            <option value="ux-ui">Design UX/UI</option>
+                            <option value="marketing">Marketing Digital</option>
+                        </select>
+                        <select id="niveauFilter" class="form-control" style="width:auto;" onchange="filterStudents()">
+                            <option value="all">Tous niveaux</option>
+                            <option value="1">Niveau 1</option>
+                            <option value="2">Niveau 2</option>
+                            <option value="3">Niveau 3</option>
+                            <option value="4">Niveau 4</option>
+                        </select>
+                        <select id="formateurFilter" class="form-control" style="width:auto;"
+                            onchange="filterStudents()">
+                            <option value="all">Tous formateurs</option>
+                            <option value="jean-martin">Jean Martin</option>
+                            <option value="sophie-leroy">Sophie Leroy</option>
+                            <option value="pierre-dubois">Pierre Dubois</option>
+                            <option value="claire-bernard">Claire Bernard</option>
+                        </select>
+                        <label class="form-check"
+                            style="padding:10px 16px;background:var(--accent-50);border:1px solid var(--accent-200);border-radius:var(--radius-lg);">
+                            <input type="checkbox" id="certificationFilter" class="form-check-input"
+                                onchange="filterStudents()">
+                            <span class="form-check-label" style="color:var(--accent-700);">Éligibles
+                                certification</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-2 gap-lg" style="margin-bottom:24px;">
+                    <div class="card" style="padding:24px;">
+                        <div class="flex items-center justify-between" style="margin-bottom:16px;">
+                            <div>
+                                <h3 style="font-size:1.125rem;font-weight:600;">Élèves par Formation</h3>
+                                <p style="font-size:0.875rem;color:var(--gray-500);">Répartition des effectifs</p>
+                            </div>
+                            <div class="stat-card-icon primary" style="width:44px;height:44px;">
+                                <i data-lucide="bar-chart-2" style="width:22px;height:22px;"></i>
+                            </div>
+                        </div>
+                        <div style="height:220px;">
+                            <canvas id="formationChart"></canvas>
+                        </div>
+                    </div>
+                    <div class="card" style="padding:24px;">
+                        <div class="flex items-center justify-between" style="margin-bottom:16px;">
+                            <div>
+                                <h3 style="font-size:1.125rem;font-weight:600;">Progression par Niveau</h3>
+                                <p style="font-size:0.875rem;color:var(--gray-500);">Taux de complétion moyen</p>
+                            </div>
+                            <div class="stat-card-icon accent" style="width:44px;height:44px;">
+                                <i data-lucide="trending-up" style="width:22px;height:22px;"></i>
+                            </div>
+                        </div>
+                        <div style="height:220px;">
+                            <canvas id="progressionChart"></canvas>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Stats -->
+                <div class="grid grid-cols-4 gap-md" style="margin-bottom:24px;">
+                    <div class="card stat-card">
+                        <div class="stat-card-content">
+                            <div>
+                                <div class="stat-card-label">Total Élèves</div>
+                                <div class="stat-card-value" id="totalStudents">12</div>
+                            </div>
+                            <div class="stat-card-icon primary" style="width:48px;height:48px;">
+                                <i data-lucide="users" style="width:24px;height:24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-card-content">
+                            <div>
+                                <div class="stat-card-label">En Formation</div>
+                                <div class="stat-card-value" id="inProgressCount">8</div>
+                            </div>
+                            <div class="stat-card-icon secondary" style="width:48px;height:48px;">
+                                <i data-lucide="clock" style="width:24px;height:24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-card-content">
+                            <div>
+                                <div class="stat-card-label">Certifiés</div>
+                                <div class="stat-card-value" id="certifiedCount">2</div>
+                            </div>
+                            <div class="stat-card-icon accent" style="width:48px;height:48px;">
+                                <i data-lucide="award" style="width:24px;height:24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card stat-card">
+                        <div class="stat-card-content">
+                            <div>
+                                <div class="stat-card-label">Éligibles</div>
+                                <div class="stat-card-value" id="eligibleCount">6</div>
+                            </div>
+                            <div class="stat-card-icon purple" style="width:48px;height:48px;">
+                                <i data-lucide="star" style="width:24px;height:24px;"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Students Table -->
+                <div class="card" style="padding:0;overflow:hidden;">
+                    <div style="padding:20px 24px;border-bottom:1px solid var(--gray-100);">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 style="font-size:1.125rem;font-weight:600;">Liste des Élèves</h3>
+                                <p style="font-size:0.875rem;color:var(--gray-500);">Progression détaillée</p>
+                            </div>
+                            <span id="showingCount" style="font-size:0.875rem;color:var(--gray-500);">12 élèves</span>
+                        </div>
+                    </div>
+                    <div class="table-container">
+                        <table class="table">
+                            <thead>
+                                <tr>
+                                    <th class="sortable" onclick="sortBy('nom')">Élève</th>
+                                    <th class="sortable" onclick="sortBy('formation')">Formation</th>
+                                    <th>Niveau</th>
+                                    <th>Séances</th>
+                                    <th>Statut Niveau</th>
+                                    <th>Statut Formation</th>
+                                    <th class="text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="studentsTableBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Detail Modal -->
+    <div id="detailModal" class="modal-backdrop">
+        <div class="modal" style="max-width:600px;">
+            <div class="modal-header">
+                <div class="flex items-center gap-md">
+                    <img id="modalAvatar" src="" class="navbar-avatar" style="width:56px;height:56px;">
+                    <div>
+                        <h3 id="modalName" class="modal-title">Nom Élève</h3>
+                        <p id="modalFormation" style="font-size:0.875rem;color:var(--gray-500);"></p>
+                    </div>
+                </div>
+                <button onclick="closeDetailModal()" class="btn btn-icon btn-outline btn-sm">
+                    <i data-lucide="x" style="width:18px;height:18px;"></i>
+                </button>
+            </div>
+            <div class="modal-body" id="modalContent"></div>
+        </div>
+    </div>
+
+    <script src="/static/js/responsable.js"></script>
+</body>
+
+</html>
