@@ -7,7 +7,7 @@
     <title>Affectations - ASTBA</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsable.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <style>
         .affectation-row {
@@ -41,7 +41,7 @@
                     <div class="sidebar-logo-icon">A</div>
                     <div class="sidebar-logo-text">
                         <h1>ASTBA</h1>
-                        <p>Gestion de Formation</p>
+                        <p>Responsable de formations</p>
                     </div>
                 </div>
             </div>
@@ -57,12 +57,20 @@
                     <div class="sidebar-link-icon"><i data-lucide="book-open" style="width:20px;height:20px;"></i></div>
                     <span>Formations</span>
                 </a>
+                <a href="/responsable/formateurs" class="sidebar-link">
+                    <div class="sidebar-link-icon">
+                        <i data-lucide="users" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Formateurs</span>
+                </a>
                 <a href="/responsable/affectations" class="sidebar-link active">
                     <div class="sidebar-link-icon"><i data-lucide="users-round" style="width:20px;height:20px;"></i>
                     </div>
                     <span>Affectations</span>
                     <span class="sidebar-badge sidebar-badge-primary" id="affectationCount">8</span>
                 </a>
+
+
                 <a href="/responsable/suivi" class="sidebar-link">
                     <div class="sidebar-link-icon"><i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
                     </div>
@@ -213,7 +221,56 @@
                                     <th class="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="affectationsTableBody"></tbody>
+                            <tbody id="affectationsTableBody">
+                                {% for formation in formations %}
+                                <tr class="clickable"
+                                    onclick="window.location='/responsable/formations/{{ formation.id }}'">
+                                    <td>
+                                        <div class="flex items-center gap-md">
+                                            <div
+                                                style="width:40px;height:40px;border-radius:50%;background:#1E3A8A;color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">
+                                                {{ (formation.formateur.username if formation.formateur else '?') |
+                                                first | upper }}
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:500;color:var(--gray-900);">
+                                                    {{ formation.formateur.full_name or formation.formateur.username if
+                                                    formation.formateur else 'Non assigné' }}
+                                                </div>
+                                                <div style="font-size:0.875rem;color:var(--gray-500);">Formateur</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        <div style="color:var(--gray-900);">{{ formation.title }}</div>
+                                        <div style="font-size:0.875rem;color:var(--gray-500);">{{
+                                            formation.niveaux|length }} Niveaux</div>
+                                    </td>
+                                    <td>
+                                        <div style="color:var(--gray-900);">{{
+                                            formation.niveaux|map(attribute='name')|join(', ') or 'Aucun' }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="color:var(--gray-900);">{{ formation.created_at.strftime('%d %b %Y')
+                                            }}</div>
+                                    </td>
+                                    <td>
+                                        <span class="badge badge-accent"><span class="badge-dot"></span>Actif</span>
+                                    </td>
+                                    <td class="text-right">
+                                        <a href="/responsable/formations/{{ formation.id }}"
+                                            class="btn btn-icon btn-outline btn-sm">
+                                            <i data-lucide="edit-2" style="width:16px;height:16px;"></i>
+                                        </a>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="6" class="text-center p-md text-gray-500">Aucune affectation trouvée.
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
                         </table>
                     </div>
                 </div>

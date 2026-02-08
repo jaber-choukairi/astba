@@ -1,0 +1,241 @@
+<!--
+============================================
+EXEMPLES HTML - NAVIGATION CLAVIER WCAG 2.1 AA
+============================================
+
+Tous ces exemples sont compatibles avec le système de navigation
+clavier implémenté dans keyboard-navigation.js
+-->
+
+<!-- 1. SKIP LINK (premier élément dans <body>) -->
+<a href="#main-content" class="skip-link">Sauter au contenu principal</a>
+
+<!-- 2. NAVIGATION PRINCIPALE avec raccourcis -->
+<nav role="navigation" aria-label="Navigation principale">
+  <ul>
+    <li>
+      <a href="/eleves" 
+         data-shortcut="eleves" 
+         title="Alt+E pour accès rapide">
+        Élèves <span aria-label="Alt+E">(Alt+E)</span>
+      </a>
+    </li>
+    <li>
+      <a href="/presence" 
+         data-shortcut="presence"
+         title="Alt+P pour accès rapide">
+        Présence <span aria-label="Alt+P">(Alt+P)</span>
+      </a>
+    </li>
+    <li>
+      <a href="/settings" 
+         data-shortcut="settings"
+         title="Alt+S pour accès rapide">
+        Paramètres <span aria-label="Alt+S">(Alt+S)</span>
+      </a>
+    </li>
+  </ul>
+</nav>
+
+<!-- 3. FAUX BOUTON CONVERTI (div cliquable) -->
+<!-- Avant (inaccessible): -->
+<!-- <div onclick="doSomething()" class="btn">Action</div> -->
+<!-- Après (accessible): -->
+<div role="button" 
+     tabindex="0" 
+     onclick="doSomething()" 
+     class="btn fake-button"
+     aria-label="Effectuer une action">
+  Action
+</div>
+
+<!-- 4. FORMULAIRE AVEC VALIDATION -->
+<form id="contact-form" aria-label="Formulaire de contact">
+  <div class="form-group">
+    <label for="name" aria-required="true">Nom *</label>
+    <input type="text" 
+           id="name" 
+           name="name" 
+           required
+           aria-describedby="name-error"
+           class="form-control">
+    <div id="name-error" class="form-error" role="alert"></div>
+  </div>
+
+  <div class="form-group">
+    <label for="email" aria-required="true">Email *</label>
+    <input type="email" 
+           id="email" 
+           name="email" 
+           required
+           aria-describedby="email-error"
+           class="form-control">
+    <div id="email-error" class="form-error" role="alert"></div>
+  </div>
+
+  <div class="form-group">
+    <label for="message">Message</label>
+    <textarea id="message" 
+              name="message"
+              aria-describedby="message-hint"
+              class="form-control"></textarea>
+    <small id="message-hint" class="form-hint">
+      Vous pouvez appuyer sur Tab pour naviguer, Entrée pour valider
+    </small>
+  </div>
+
+  <!-- Boutons -->
+  <button type="submit" class="btn btn-primary">
+    Envoyer (Entrée)
+  </button>
+  <button type="reset" class="btn btn-outline">
+    Réinitialiser
+  </button>
+</form>
+
+<!-- 5. TABLEAU AVEC NAVIGATION CLAVIER -->
+<div class="table-container" role="region" aria-label="Tableau des présences">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">
+          <input type="checkbox" aria-label="Sélectionner tous les élèves">
+        </th>
+        <th scope="col">Nom</th>
+        <th scope="col">Statut</th>
+        <th scope="col">Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      <!-- Chaque ligne est navigable avec Arrow Up/Down -->
+      <tr role="row" tabindex="0" data-id="1">
+        <td>
+          <input type="checkbox" aria-label="Sélectionner Dupont Jean">
+        </td>
+        <td>Dupont Jean</td>
+        <td><span class="status status-present">✓ Présent</span></td>
+        <td>
+          <!-- Entrée = cliquer premier lien -->
+          <a href="/detail/1" title="Appuyer sur Entrée pour détails">Détails</a>
+        </td>
+      </tr>
+      <!-- Plus de lignes... -->
+    </tbody>
+  </table>
+</div>
+
+<!-- 6. MODALE AVEC FOCUS TRAP -->
+<div role="dialog" 
+     aria-labelledby="dialog-title" 
+     aria-hidden="false"
+     class="modal">
+  <div class="modal-content">
+    <h2 id="dialog-title">Confirmez votre action</h2>
+    
+    <p>Êtes-vous sûr?</p>
+    
+    <div class="modal-footer">
+      <!-- First focus: Bouton Annuler -->
+      <button class="btn btn-outline" onclick="closeModal()">
+        Annuler (Échap)
+      </button>
+      <!-- Last focus: Bouton Confirmer -->
+      <button class="btn btn-primary" onclick="confirm()">
+        Confirmer (Entrée)
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- 7. MENUBAR (ex: dropdown menu) -->
+<nav role="menubar" aria-label="Menu utilisateur">
+  <button role="menuitem" 
+          aria-haspopup="menu"
+          aria-expanded="false">
+    Profil ▼
+  </button>
+  <ul role="menu" aria-label="Sous-menu profil">
+    <li role="none">
+      <a role="menuitem" href="/profile">Mon profil</a>
+    </li>
+    <li role="none">
+      <a role="menuitem" href="/settings">Paramètres</a>
+    </li>
+    <li role="none">
+      <a role="menuitem" href="/logout">Déconnexion</a>
+    </li>
+  </ul>
+</nav>
+
+<!-- 8. LISTE AVEC SÉLECTION CLAVIER -->
+<div role="listbox" aria-label="Sélectionner une formation">
+  <div role="option" 
+       tabindex="0"
+       aria-selected="false"
+       onkeydown="handleListKeydown(event)">
+    Formation Python
+  </div>
+  <div role="option" 
+       tabindex="-1"
+       aria-selected="false"
+       onkeydown="handleListKeydown(event)">
+    Formation JavaScript
+  </div>
+</div>
+
+<!-- 9. ALERTE DYNAMIQUE (notifie lecteur d'écran) -->
+<div role="alert" 
+     aria-live="polite"
+     aria-atomic="true"
+     class="alert alert-success">
+  ✓ Opération complétée avec succès
+</div>
+
+<!-- 10. PROGRESSBAR (Barre de progression) -->
+<div role="progressbar"
+     aria-valuenow="75"
+     aria-valuemin="0"
+     aria-valuemax="100"
+     aria-label="Téléchargement: 75%">
+  <div style="width: 75%"></div>
+</div>
+
+<!--
+============================================
+INTÉGRATION DANS LES TEMPLATES
+============================================
+
+Ajouter AVANT </body> dans chaque template:
+
+<script src="{{ url_for('static', filename='js/keyboard-navigation.js') }}"></script>
+
+Et insérer le skip-link juste après <body>:
+
+<a href="#main-content" class="skip-link">Sauter au contenu principal</a>
+<main id="main-content">
+  <!-- Contenu de la page -->
+</main>
+
+============================================
+TESTER LA CONFORMITÉ WCAG 2.1 AA
+============================================
+
+1. Clavier seul (pas de souris):
+   - Tab/Shift+Tab pour naviguer
+   - Entrée pour activer
+   - Espace pour cocher/sélectionner
+   - Arrow Keys dans tables/listes
+   
+2. Lecteur d'écran:
+   - NVDA (gratuit) ou JAWS
+   - Vérifier les labels des inputs
+   - Vérifier les roles ARIA
+   - Vérifier les alerts dynamiques
+   
+3. Outils automatisés:
+   - axe DevTools (extension Chrome)
+   - WAVE Web Accessibility Tool
+   - Lighthouse (Chrome DevTools)
+
+============================================
+-->

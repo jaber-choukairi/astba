@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Détails Formateur</title>
+    <link rel="stylesheet" href="/static/css/responsable.css">
+</head>
+<body>
+
+<h2>{{ formateur.full_name or formateur.username }}</h2>
+
+<p><strong>Email :</strong> {{ formateur.email }}</p>
+
+<p>
+    <strong>Statut :</strong>
+    {% if formateur.is_active %} Actif {% else %} Inactif {% endif %}
+</p>
+
+<a href="/responsable/formateurs">⬅ Retour</a>
+
+</body>
+</html>

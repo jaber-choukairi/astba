@@ -1,0 +1,470 @@
+<!--
+============================================
+ACCESSIBILITÉ LECTEUR D'ÉCRAN - GUIDE ARIA COMPLET
+WCAG 2.1 AA pour NVDA, JAWS, VoiceOver
+============================================
+-->
+
+<!-- ========================================
+     1. STRUCTURE GLOBALE DE PAGE
+     ======================================== -->
+
+<body>
+  <!-- Skip link: toujours PREMIER élément du body -->
+  <a href="#main-content" class="skip-link">Sauter au contenu principal</a>
+
+  <!-- Header avec rôle sémantique -->
+  <header role="banner">
+    <nav role="navigation" aria-label="Navigation principale">
+      <h1>ASTBA - Gestion des Formations</h1>
+      <ul>
+        <li><a href="/dashboard" aria-current="page">Tableau de bord</a></li>
+        <li><a href="/eleves">Élèves</a></li>
+        <li><a href="/formations">Formations</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <!-- Contenu principal -->
+  <main id="main-content" role="main">
+    <!-- Le contenu ici -->
+  </main>
+
+  <!-- Footer avec rôle sémantique -->
+  <footer role="contentinfo">
+    <p>&copy; 2026 ASTBA. Tous droits réservés.</p>
+  </footer>
+
+  <!-- Zone d'annonces de statut (aria-live) pour messages dynamiques -->
+  <div aria-live="polite" 
+       aria-atomic="true" 
+       aria-label="Notifications du système"
+       class="sr-only"
+       id="live-region">
+    <!-- Messages injectés par JS -->
+  </div>
+</body>
+
+<!-- ========================================
+     2. FORMULAIRES AVEC ARIA
+     ======================================== -->
+
+<form id="presence-form" aria-label="Formulaire de prise de présence">
+  <fieldset>
+    <legend>Prendre la présence - Classe 3B (25 élèves)</legend>
+    <!-- Legend décrit le groupe, critère WCAG 1.3.1 -->
+
+    <div class="form-group">
+      <label for="student-name">Nom de l'élève *</label>
+      <input 
+        type="text" 
+        id="student-name" 
+        name="student_name"
+        required
+        aria-required="true"
+        aria-describedby="name-hint name-error"
+        placeholder="Ex: Dupont Jean">
+      
+      <!-- Texte d'aide / hint -->
+      <small id="name-hint" class="form-hint">
+        Commencez à taper le nom pour chercher
+      </small>
+      
+      <!-- Message d'erreur (aria-describedby le lie à l'input) -->
+      <div id="name-error" class="form-error" role="alert"></div>
+    </div>
+
+    <!-- Sélection de statut -->
+    <div class="form-group">
+      <label for="status">Statut de présence *</label>
+      <select 
+        id="status" 
+        name="status"
+        required
+        aria-required="true"
+        aria-describedby="status-error">
+        <option value="">-- Choisir un statut --</option>
+        <option value="present">✓ Présent</option>
+        <option value="absent">✕ Absent</option>
+        <option value="late">⏱ En retard</option>
+        <option value="excused">ℹ Excusé</option>
+      </select>
+      <!-- Lecteur d'écran: "Statut de présence, Choisir un statut, Présent, Absent, En retard, Excusé" -->
+      
+      <div id="status-error" class="form-error" role="alert"></div>
+    </div>
+
+    <!-- Champ textarea avec description -->
+    <div class="form-group">
+      <label for="notes">Notes (optionnel)</label>
+      <textarea 
+        id="notes" 
+        name="notes"
+        aria-describedby="notes-hint"
+        placeholder="Ajouter une justification..."></textarea>
+      
+      <small id="notes-hint" class="form-hint">
+        Appuyer sur Tab pour naviguer, Entrée pour valider
+      </small>
+    </div>
+
+    <!-- Boutons -->
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary" aria-label="Valider et enregistrer la présence">
+        Valider
+      </button>
+      <button type="reset" class="btn btn-outline" aria-label="Annuler et réinitialiser le formulaire">
+        Annuler
+      </button>
+    </div>
+  </fieldset>
+</form>
+
+<!-- ========================================
+     3. TABLEAUX ACCESSIBLES (PRÉSENCES)
+     ======================================== -->
+
+<!-- Caption: titre du tableau (toujours recommandé) -->
+<table summary="Tableau des présences pour la classe 3B">
+  <caption>
+    Présences - Lundi 7 février 2026 (Math, 9h00-11h00)
+    <!-- Lecteur d'écran annonce: "Présences, Lundi 7 février..." -->
+  </caption>
+
+  <thead>
+    <tr>
+      <!-- scope="col" pour colonnes = critère WCAG 1.3.1 -->
+      <th scope="col">
+        <input type="checkbox" aria-label="Sélectionner tous les élèves">
+      </th>
+      <th scope="col">Nom</th>
+      <th scope="col">Prénom</th>
+      <th scope="col">Statut</th>
+      <th scope="col">Justification</th>
+      <th scope="col">Actions</th>
+    </tr>
+  </thead>
+
+  <tbody>
+    <!-- Chaque ligne = contexte clair -->
+    <tr>
+      <!-- scope="row" pour identifiant de ligne -->
+      <th scope="row">
+        <input type="checkbox" aria-label="Sélectionner Dupont Jean">
+      </th>
+      <td>Dupont</td>
+      <td>Jean</td>
+      <!-- Statut: utiliser ARIA pour clarifier l'icône -->
+      <td>
+        <span class="status status-present" role="status" aria-label="Présent">
+          ✓ Présent
+        </span>
+      </td>
+      <td>--</td>
+      <td>
+        <a href="/presence/1/edit" aria-label="Éditer la présence de Dupont Jean">
+          Éditer
+        </a>
+      </td>
+    </tr>
+
+    <tr>
+      <th scope="row">
+        <input type="checkbox" aria-label="Sélectionner Martin Sophie">
+      </th>
+      <td>Martin</td>
+      <td>Sophie</td>
+      <td>
+        <span class="status status-absent" role="status" aria-label="Absent">
+          ✕ Absent
+        </span>
+      </td>
+      <td>Maladie</td>
+      <td>
+        <a href="/presence/2/edit" aria-label="Éditer la présence de Martin Sophie">
+          Éditer
+        </a>
+      </td>
+    </tr>
+
+    <tr>
+      <th scope="row">
+        <input type="checkbox" aria-label="Sélectionner Laurent Pierre">
+      </th>
+      <td>Laurent</td>
+      <td>Pierre</td>
+      <td>
+        <span class="status status-late" role="status" aria-label="En retard">
+          ⏱ En retard
+        </span>
+      </td>
+      <td>Transport</td>
+      <td>
+        <a href="/presence/3/edit" aria-label="Éditer la présence de Laurent Pierre">
+          Éditer
+        </a>
+      </td>
+    </tr>
+  </tbody>
+</table>
+
+<!-- ========================================
+     4. MODALES ACCESSIBLES
+     ======================================== -->
+
+<!-- Modale avec gestion complète ARIA -->
+<div role="dialog" 
+     aria-labelledby="dialog-title" 
+     aria-describedby="dialog-description"
+     aria-modal="true"
+     aria-hidden="false"
+     class="modal"
+     id="confirm-modal">
+  
+  <div class="modal-content">
+    <!-- ID pour aria-labelledby -->
+    <h2 id="dialog-title">Confirmer l'action</h2>
+    
+    <!-- ID pour aria-describedby -->
+    <p id="dialog-description">
+      Êtes-vous sûr de vouloir enregistrer la présence ?
+      Cette action ne pourra pas être annulée.
+    </p>
+    
+    <!-- Contenu interactif -->
+    <div class="form-group">
+      <label for="confirm-reason">Raison (optionnel):</label>
+      <input type="text" id="confirm-reason" name="reason">
+    </div>
+
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeModal()" aria-label="Annuler et fermer">
+        Annuler
+      </button>
+      <button class="btn btn-primary" onclick="confirmAction()" aria-label="Confirmer l'action">
+        Confirmer
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ========================================
+     5. ALERTES DYNAMIQUES (aria-live)
+     ======================================== -->
+
+<!-- Alerte de succès (polite = n'interrompt pas la lecture) -->
+<div role="alert" 
+     aria-live="polite" 
+     aria-atomic="true"
+     class="alert alert-success">
+  <!-- Les icônes via CSS ::before ne sont PAS annoncées par lecteur d'écran -->
+  <strong>Succès:</strong> Présence enregistrée pour 23 élèves
+</div>
+
+<!-- Alerte d'erreur (assertive = interrompt la lecture) -->
+<div role="alert" 
+     aria-live="assertive" 
+     aria-atomic="true"
+     class="alert alert-error">
+  <strong>Erreur:</strong> Impossible d'enregistrer la présence. 
+  Veuillez réessayer.
+  <!-- aria-atomic="true" = annonce le message complet, pas juste la dernière ligne -->
+</div>
+
+<!-- Alerte d'information -->
+<div role="status" 
+     aria-live="polite" 
+     aria-atomic="true"
+     class="alert alert-info">
+  <strong>Information:</strong> La classe commence dans 5 minutes
+</div>
+
+<!-- ========================================
+     6. BARRES DE STATUT / PROGRESS
+     ======================================== -->
+
+<!-- Progressbar avec aria -->
+<div aria-label="Chargement des élèves: 75 pourcent">
+  <div role="progressbar"
+       aria-valuenow="75"
+       aria-valuemin="0"
+       aria-valuemax="100"
+       aria-label="Progression du téléchargement">
+    <div style="width: 75%; background: var(--color-primary-dark)"></div>
+  </div>
+</div>
+
+<!-- Status live (mise à jour en temps réel) -->
+<div role="status" aria-live="polite" aria-atomic="false">
+  <p>Enregistrements traités: <strong>15 / 25</strong></p>
+  <!-- aria-atomic="false" = seule la partie modifiée est annoncée -->
+</div>
+
+<!-- ========================================
+     7. LISTES ACCESSIBLES
+     ======================================== -->
+
+<!-- Liste simple -->
+<nav aria-label="Classes disponibles">
+  <ul role="list">
+    <!-- role="list" explicite pour accessibilité -->
+    <li role="listitem">
+      <a href="/class/3A">Classe 3A</a>
+    </li>
+    <li role="listitem">
+      <a href="/class/3B" aria-current="page">Classe 3B (Actuelle)</a>
+    </li>
+    <li role="listitem">
+      <a href="/class/3C">Classe 3C</a>
+    </li>
+  </ul>
+</nav>
+
+<!-- Listbox (sélection unique) -->
+<div aria-label="Sélectionner une formation">
+  <div role="listbox">
+    <!-- role="option" + aria-selected -->
+    <div role="option" 
+         aria-selected="true"
+         tabindex="0"
+         data-value="python">
+      Python Niveau 1
+    </div>
+    <div role="option" 
+         aria-selected="false"
+         tabindex="-1"
+         data-value="javascript">
+      JavaScript Niveau 1
+    </div>
+    <div role="option" 
+         aria-selected="false"
+         tabindex="-1"
+         data-value="sql">
+      SQL Avancé
+    </div>
+  </div>
+</div>
+
+<!-- ========================================
+     8. BADGES & STATUTS
+     ======================================== -->
+
+<!-- Badge avec texte CLAIR (pas juste couleur) -->
+<span class="badge badge-success" aria-label="Formation complétée">
+  ✓ Complétée
+</span>
+
+<span class="badge badge-warning" aria-label="Formation en cours">
+  ⏱ En cours
+</span>
+
+<span class="badge badge-danger" aria-label="Formation non suivie">
+  ✕ Non suivie
+</span>
+
+<!-- Status dynamique -->
+<div role="status" aria-label="État du cours">
+  <span class="badge badge-info">Actif</span> depuis 2 heures
+</div>
+
+<!-- ========================================
+     9. NAVIGATION & MENUS
+     ======================================== -->
+
+<!-- Menu avec aria-expanded -->
+<nav role="menubar" aria-label="Menu utilisateur">
+  <button role="menuitem" 
+          aria-haspopup="true" 
+          aria-expanded="false"
+          aria-controls="user-menu">
+    Profil ▼
+  </button>
+  
+  <!-- Sous-menu -->
+  <ul role="menu" 
+      id="user-menu" 
+      aria-label="Sous-menu profil">
+    <li role="none">
+      <a role="menuitem" href="/profile">Mon profil</a>
+    </li>
+    <li role="none">
+      <a role="menuitem" href="/settings">Paramètres</a>
+    </li>
+    <li role="none">
+      <a role="menuitem" href="/logout">Déconnexion</a>
+    </li>
+  </ul>
+</nav>
+
+<!-- ========================================
+     10. INDICATEUR DE CHARGEMENT
+     ======================================== -->
+
+<!-- Spinner visible avec texte pour lecteur d'écran -->
+<div aria-busy="true" aria-label="Chargement des données...">
+  <div class="spinner"></div>
+  <p class="sr-only">Chargement en cours, veuillez patienter...</p>
+</div>
+
+<!-- ========================================
+     11. BADGES DE COMPTEUR
+     ======================================== -->
+
+<!-- Nombre de présences -->
+<span aria-label="23 élèves présents">
+  23 <span class="sr-only">élèves présents</span>
+</span>
+
+<!-- Notifications -->
+<button aria-label="Notifications, 5 non lues">
+  🔔 <span class="badge">5</span>
+</button>
+
+<!-- ========================================
+     RÈGLES CLÉS ARIA
+     ======================================== -->
+
+<!--
+1. PRÉFÉRER HTML SÉMANTIQUE À ARIA:
+   ✓ <button> plutôt que <div role="button">
+   ✓ <form>, <label>, <input> plutôt que roles=form
+   ✓ <header>, <nav>, <main>, <footer> plutôt que roles
+
+2. ARIA SEULEMENT POUR CLARIFIER:
+   ✓ aria-label pour textes générés CSS (icônes ::before)
+   ✓ aria-describedby pour lier descriptions
+   ✓ aria-live pour zones dynamiques
+   ✗ Pas d'aria-label sur texte déjà visible
+   ✗ Pas de role="button" sur <a> (utiliser <button>)
+
+3. ZONES DYNAMIQUES (aria-live):
+   ✓ Confirmations de présence
+   ✓ Erreurs de validation
+   ✓ Messages de succès
+   ✗ Pas sur contenu statique
+
+4. TABLEAUX:
+   ✓ <caption> + <thead> + <scope="col"> + <scope="row">
+   ✓ Données simples et structurées
+   ✓ Pas de tableaux pour mise en page
+   ✗ Pas de <div> à la place de <table>
+
+5. FORMULAIRES:
+   ✓ <label for="id"> lié à <input id="id">
+   ✓ aria-required pour champs obligatoires
+   ✓ aria-describedby pour hints + erreurs
+   ✗ Pas de placeholder à la place de <label>
+
+6. IMAGES & ICÔNES:
+   ✓ alt="description" sur <img>
+   ✓ aria-label sur icônes sans texte (::before)
+   ✓ role="presentation" pour décoratives
+   ✗ Pas d'alt="" sur images importantes
+
+7. ANNONCES AMBIGUËS À ÉVITER:
+   ✗ "Cliquer ici" (où? pour quoi?)
+   ✓ "Éditer la présence de Dupont Jean"
+   ✗ "Icône" (trop vague)
+   ✓ "Formation complétée"
+
+-->

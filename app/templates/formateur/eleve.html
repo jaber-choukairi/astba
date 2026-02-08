@@ -1,18 +1,726 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Élèves - ASTAB</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>ASTBA - Gestion des Élèves</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: #FACC15;
+            border-right: 4px solid #FACC15;
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            padding: 2rem;
+            width: calc(100% - 250px);
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #1E3A8A;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
+
+        /* Card */
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: #1E3A8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1e40af;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(30, 58, 138, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        .btn-warning {
+            background-color: #FACC15;
+            color: #1E3A8A;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-warning:hover {
+            background-color: #fbbf24;
+        }
+
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background-color: #f9fafb;
+        }
+
+        th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            color: #1E3A8A;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        td {
+            padding: 1rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        tbody tr:hover {
+            background-color: #f9fafb;
+        }
+
+        .attendance-badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.875rem;
+            font-weight: 500;
+        }
+
+        .attendance-high {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .attendance-medium {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .attendance-low {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .close-btn:hover {
+            background-color: #f3f4f6;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #374151;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #1E3A8A;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 200;
+            background-color: #1E3A8A;
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                margin-top: 3rem;
+            }
+
+            table {
+                font-size: 0.875rem;
+            }
+
+            th, td {
+                padding: 0.75rem 0.5rem;
+            }
+
+            .action-buttons {
+                flex-direction: column;
+            }
+
+            .modal-content {
+                width: 95%;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .card {
+                padding: 1rem;
+            }
+
+            .btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.875rem;
+            }
+        }
+    </style>
 </head>
 <body>
-    <div class="eleves-container">
-        <h1>Liste des Élèves</h1>
-        <div class="eleves-list">
-            <!-- TODO: Add eleves list -->
+    <div class="container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" onclick="toggleSidebar()">
+            ☰
+        </button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">ASTBA</div>
+            <nav>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <span>Formations</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                    <span>Présences</span>
+                </div>
+                <div class="nav-item active">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span>Élèves</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Gestion des Élèves</h1>
+                <p>Gérez vos élèves et suivez leur progression</p>
+            </div>
+
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">Liste des Élèves</h2>
+                    <button class="btn btn-primary" onclick="openModal()">
+                        <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                        </svg>
+                        Ajouter un Élève
+                    </button>
+                </div>
+
+                <div class="table-container">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Nom</th>
+                                <th>Email</th>
+                                <th>Niveau</th>
+                                <th>Présence</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="studentsTableBody">
+                            <tr>
+                                <td>Sophie Martin</td>
+                                <td>sophie.martin@email.fr</td>
+                                <td>Débutant</td>
+                                <td><span class="attendance-badge attendance-high">92%</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-warning" onclick="editStudent(0)">Modifier</button>
+                                        <button class="btn btn-danger" onclick="deleteStudent(0)">Supprimer</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Lucas Dubois</td>
+                                <td>lucas.dubois@email.fr</td>
+                                <td>Intermédiaire</td>
+                                <td><span class="attendance-badge attendance-medium">78%</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-warning" onclick="editStudent(1)">Modifier</button>
+                                        <button class="btn btn-danger" onclick="deleteStudent(1)">Supprimer</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Emma Bernard</td>
+                                <td>emma.bernard@email.fr</td>
+                                <td>Avancé</td>
+                                <td><span class="attendance-badge attendance-high">95%</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-warning" onclick="editStudent(2)">Modifier</button>
+                                        <button class="btn btn-danger" onclick="deleteStudent(2)">Supprimer</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Thomas Petit</td>
+                                <td>thomas.petit@email.fr</td>
+                                <td>Débutant</td>
+                                <td><span class="attendance-badge attendance-low">65%</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-warning" onclick="editStudent(3)">Modifier</button>
+                                        <button class="btn btn-danger" onclick="deleteStudent(3)">Supprimer</button>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>Marie Leroy</td>
+                                <td>marie.leroy@email.fr</td>
+                                <td>Intermédiaire</td>
+                                <td><span class="attendance-badge attendance-medium">82%</span></td>
+                                <td>
+                                    <div class="action-buttons">
+                                        <button class="btn btn-warning" onclick="editStudent(4)">Modifier</button>
+                                        <button class="btn btn-danger" onclick="deleteStudent(4)">Supprimer</button>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Add/Edit Student -->
+    <div class="modal" id="studentModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="modalTitle">Ajouter un Élève</h3>
+                <button class="close-btn" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="studentForm">
+                    <div class="form-group">
+                        <label class="form-label" for="studentName">Nom complet *</label>
+                        <input type="text" class="form-control" id="studentName" placeholder="Ex: Sophie Martin" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="studentEmail">Email *</label>
+                        <input type="email" class="form-control" id="studentEmail" placeholder="exemple@email.fr" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="studentPhone">Téléphone</label>
+                        <input type="tel" class="form-control" id="studentPhone" placeholder="+216 XX XXX XXX">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="studentDOB">Date de Naissance</label>
+                        <input type="date" class="form-control" id="studentDOB">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="studentLevel">Niveau *</label>
+                        <select class="form-control" id="studentLevel" required>
+                            <option value="">Sélectionnez un niveau</option>
+                            <option value="Débutant">Débutant</option>
+                            <option value="Intermédiaire">Intermédiaire</option>
+                            <option value="Avancé">Avancé</option>
+                        </select>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Annuler</button>
+                <button class="btn btn-primary" onclick="saveStudent()">Enregistrer</button>
+            </div>
         </div>
     </div>
-    <script src="/static/js/formateur.js"></script>
+
+    <script>
+        let editingIndex = -1;
+
+        // Sample student data
+        let students = [
+            { name: "Sophie Martin", email: "sophie.martin@email.fr", phone: "+216 12 345 678", dob: "1998-05-15", level: "Débutant", attendance: 92 },
+            { name: "Lucas Dubois", email: "lucas.dubois@email.fr", phone: "+216 23 456 789", dob: "1999-08-22", level: "Intermédiaire", attendance: 78 },
+            { name: "Emma Bernard", email: "emma.bernard@email.fr", phone: "+216 34 567 890", dob: "1997-11-30", level: "Avancé", attendance: 95 },
+            { name: "Thomas Petit", email: "thomas.petit@email.fr", phone: "+216 45 678 901", dob: "2000-03-10", level: "Débutant", attendance: 65 },
+            { name: "Marie Leroy", email: "marie.leroy@email.fr", phone: "+216 56 789 012", dob: "1998-07-18", level: "Intermédiaire", attendance: 82 }
+        ];
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        function openModal(mode = 'add') {
+            const modal = document.getElementById('studentModal');
+            const title = document.getElementById('modalTitle');
+            
+            if (mode === 'add') {
+                title.textContent = 'Ajouter un Élève';
+                document.getElementById('studentForm').reset();
+                editingIndex = -1;
+            } else {
+                title.textContent = 'Modifier un Élève';
+            }
+            
+            modal.classList.add('active');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('studentModal');
+            modal.classList.remove('active');
+            document.getElementById('studentForm').reset();
+            editingIndex = -1;
+        }
+
+        function editStudent(index) {
+            editingIndex = index;
+            const student = students[index];
+            
+            document.getElementById('studentName').value = student.name;
+            document.getElementById('studentEmail').value = student.email;
+            document.getElementById('studentPhone').value = student.phone;
+            document.getElementById('studentDOB').value = student.dob;
+            document.getElementById('studentLevel').value = student.level;
+            
+            openModal('edit');
+        }
+
+        function deleteStudent(index) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cet élève ?')) {
+                students.splice(index, 1);
+                renderTable();
+            }
+        }
+
+        function saveStudent() {
+            const name = document.getElementById('studentName').value;
+            const email = document.getElementById('studentEmail').value;
+            const phone = document.getElementById('studentPhone').value;
+            const dob = document.getElementById('studentDOB').value;
+            const level = document.getElementById('studentLevel').value;
+
+            if (!name || !email || !level) {
+                alert('Veuillez remplir tous les champs obligatoires');
+                return;
+            }
+
+            const studentData = {
+                name,
+                email,
+                phone,
+                dob,
+                level,
+                attendance: editingIndex === -1 ? 0 : students[editingIndex].attendance
+            };
+
+            if (editingIndex === -1) {
+                students.push(studentData);
+            } else {
+                students[editingIndex] = studentData;
+            }
+
+            renderTable();
+            closeModal();
+        }
+
+        function getAttendanceClass(attendance) {
+            if (attendance >= 85) return 'attendance-high';
+            if (attendance >= 70) return 'attendance-medium';
+            return 'attendance-low';
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('studentsTableBody');
+            tbody.innerHTML = '';
+
+            students.forEach((student, index) => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${student.name}</td>
+                    <td>${student.email}</td>
+                    <td>${student.level}</td>
+                    <td><span class="attendance-badge ${getAttendanceClass(student.attendance)}">${student.attendance}%</span></td>
+                    <td>
+                        <div class="action-buttons">
+                            <button class="btn btn-warning" onclick="editStudent(${index})">Modifier</button>
+                            <button class="btn btn-danger" onclick="deleteStudent(${index})">Supprimer</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(row);
+            });
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function(event) {
+            const modal = document.getElementById('studentModal');
+            if (event.target === modal) {
+                closeModal();
+            }
+        }
+
+        // Close sidebar on mobile when clicking outside
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.querySelector('.menu-toggle');
+            
+            if (window.innerWidth <= 768 && 
+                sidebar.classList.contains('active') && 
+                !sidebar.contains(event.target) && 
+                !menuToggle.contains(event.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+    </script>
 </body>
 </html>

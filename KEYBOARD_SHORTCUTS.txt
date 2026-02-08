@@ -1,0 +1,68 @@
+/* ============================================
+   KEYBOARD SHORTCUTS QUICK REFERENCE
+   Print or Display in App
+   ============================================ */
+
+🎹 RACCOURCIS CLAVIER ASTBA - RÉFÉRENCE RAPIDE
+================================================
+
+📌 NAVIGATION DE BASE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab              →  Élément suivant
+  Shift + Tab      →  Élément précédent
+  Enter            →  Activer bouton/lien
+  Espace           →  Cocher checkbox / Activer
+  Escape           →  Fermer modale
+
+📍 NAVIGATION SPÉCIALE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ↑ ↓ ← →          →  Naviguer dans:
+                      • Tableaux (↑↓ entre lignes)
+                      • Grilles (↑↓←→ partout)
+                      • Menus (↑↓ entre items)
+                      • Radio buttons (↑↓←→)
+                      • Tabs (←→ entre onglets)
+
+🚀 RACCOURCIS ALT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Alt + E          →  Aller à: Élèves
+  Alt + P          →  Aller à: Présence
+  Alt + S          →  Aller à: Paramètres
+  Alt + M          →  Focus au Menu
+  Alt + H          →  Focus au Header
+  Alt + ?          →  Afficher cette aide
+
+📋 CONTRÔLES FORMULAIRE
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab              →  Champ suivant
+  Shift + Tab      →  Champ précédent
+  Espace           →  Cocher checkbox
+  ↑ ↓ ← →          →  Sélectionner option (radios)
+  Enter            →  Soumettre formulaire
+
+🔒 DANS LES MODALES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  Tab              →  Reste DANS la modale
+  Shift + Tab      →  Reste DANS la modale
+  Escape           →  Fermer et revenir
+
+💡 CONSEILS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  • Tous les éléments sont accessibles au clavier
+  • Le focus est TOUJOURS visible (fond bleu)
+  • Pressez Tab au démarrage pour voir les skip links
+  • Utilisez Alt+? pour plus d'aide
+  • Les flèches "intelligentes" changent selon le contexte
+  • Les modales capturent le focus automatiquement
+
+✨ VOS AVANTAGES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+  ✓ Navigation 100% clavier
+  ✓ Accessible pour lecteurs d'écran
+  ✓ Plus rapide pour utilisateurs expérimentés
+  ✓ Accessible pour utilisateurs en situation de handicap
+  ✓ Conforme WCAG 2.1 AA
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+Plus d'info: Voir le guide KEYBOARD_NAVIGATION_GUIDE.md
+Tester: Accéder à KEYBOARD_NAVIGATION_TEST.html

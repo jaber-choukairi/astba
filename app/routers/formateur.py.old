@@ -1,0 +1,1143 @@
+"""
+ASTBA Formateur Router - Refactored for Pedagogical Strictness
+Version: 2.1
+Logic:
+- No manual navigation (User sees what is active).
+- One presence per student/session.
+- Auto-detection of active sessions.
+"""
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_, func
+from typing import List, Optional, Dict, Any
+from datetime import date, datetime
+
+from app.database import get_db
+from app.models import Formation, Niveau, Seance, Inscription, Presence, Eleve, Certificat, Formateur
+from app.schemas import (
+    FormationResponse,
+    NiveauResponse,     # Kept for hierarchy serialization
+    SeanceResponse,     # Kept for hierarchy serialization
+    InscriptionResponse,
+    PresenceCreate,     # Kept for single update compatibility
+    PresenceUpdate,
+    PresenceResponse,
+    EleveListItemResponse,
+    NiveauProgressResponse,
+    EleveFicheCompieteResponse,
+    PresenceHistoriqueResponse,
+)
+
+router = APIRouter(prefix="/api/formateur", tags=["formateur"])
+
+# ==========================================
+# 🔐 AUTHENTICATION & HELPERS
+# ==========================================
+
+# CONSTANTE: FORMATEUR CONNECTÉ (TEMPORAIRE)
+FORMATEUR_ID_CONNECTE = 1
+
+def get_formateur_connecte(db: Session) -> Formateur:
+    """
+    Récupère le formateur connecté.
+    AUTO-CREATE pour le développement si inexistant.
+    """
+    formateur = db.query(Formateur).filter(Formateur.id == FORMATEUR_ID_CONNECTE).first()
+    if not formateur:
+        # Dev-mode auto-creation
+        formateur = Formateur(
+            id=FORMATEUR_ID_CONNECTE,
+            nom="Belhaj",
+            prenom="Karim",
+            email="karim.belhaj@astba.tn",
+            telephone="98765432",
+            specialite="Robotique & Mécatronique",
+            date_embauche=date(2023, 9, 1),
+            actif=True
+        )
+        db.add(formateur)
+        db.commit()
+        db.refresh(formateur)
+    return formateur
+
+def verify_ownership(db: Session, formation_id: int, formateur_id: int) -> Formation:
+    """
+    Vérifie STRICTEMENT que la formation appartient au formateur.
+    Lève 404 si non trouvé ou non autorisé (sécurité par obfuscation).
+    """
+    formation = db.query(Formation).filter(
+        and_(
+            Formation.id == formation_id,
+            Formation.formateur_id == formateur_id
+        )
+    ).first()
+    
+    if not formation:
+        raise HTTPException(
+            status_code=404,
+            detail="Formation introuvable ou accès non autorisé"
+        )
+    return formation
+
+def calculate_presence_rate(db: Session, inscription_id: int) -> float:
+    """Calcul du taux de présence (Présent + Rattrapage) / Total Séances Passées"""
+    # Note: On devrait idéalement compter seulement les séances PASSÉES, 
+    # mais pour simplifier on compte les séances où une présence (P/A) a été notée.
+    
+    # Total des enregistrements de présence pour cet élève
+    total_enregistrements = db.query(func.count(Presence.id))\
+        .filter(Presence.inscription_id == inscription_id)\
+        .scalar() or 0
+        
+    if total_enregistrements == 0:
+        return 0.0
+
+    # Nombre de "Présent" ou "Rattrapage"
+    nb_present = db.query(func.count(Presence.id))\
+        .filter(
+            and_(
+                Presence.inscription_id == inscription_id,
+                or_(Presence.present == True, Presence.rattrapage == True)
+            )
+        ).scalar() or 0
+        
+    return round((nb_present / total_enregistrements) * 100, 1)
+
+# ==========================================
+# 🚀 DASHBOARD & ACTION ENDPOINTS
+# ==========================================
+
+@router.get("/formations", response_model=List[FormationResponse])
+async def list_formations(db: Session = Depends(get_db)):
+    """
+    UC-F1: Liste les formations DU formateur uniquement.
+    Utilisé pour le menu de navigation et le sélecteur rapide.
+    """
+    formateur = get_formateur_connecte(db)
+    formations = db.query(Formation)\
+        .filter(
+            Formation.formateur_id == formateur.id,
+            Formation.active == True
+        ).all()
+    return formations
+
+@router.get("/seances/today")
+async def get_seances_today(db: Session = Depends(get_db)):
+    """
+    DASHBOARD: Récupère l'agenda du jour pour ce formateur.
+    Retourne la liste des séances prévues AUJOURD'HUI.
+    """
+    formateur = get_formateur_connecte(db)
+    today = date.today()
+    
+    # 1. Récupérer les formations du formateur
+    formations = db.query(Formation).filter(
+        Formation.formateur_id == formateur.id,
+        Formation.active == True
+    ).all()
+    
+    if not formations: return []
+    
+    # 2. Trouver les séances du jour liées à ces formations
+    formation_ids = [f.id for f in formations]
+    
+    # Jointure: Seance -> Niveau -> Formation
+    seances_today = db.query(Seance)\
+        .join(Niveau)\
+        .filter(
+            Niveau.formation_id.in_(formation_ids),
+            Seance.date_prevue == today
+        ).all()
+        
+    # 3. Formater la réponse pour le dashboard
+    results = []
+    for s in seances_today:
+        results.append({
+            "id": s.id,
+            "titre": s.titre,
+            "heure_debut": "09:00", # Placeholder si pas en DB
+            "heure_fin": "11:00",   # Placeholder
+            "formation_nom": s.niveau.formation.nom,
+            "niveau_nom": s.niveau.nom,
+            "status": "active" # Pour l'UI
+        })
+        
+    return results
+
+@router.get("/sessions/active")
+async def get_active_session(
+    formation_id: Optional[int] = None, 
+    db: Session = Depends(get_db)
+):
+    """
+    ACTION PRINCIPALE: Détecte la séance active pour la prise de présence.
+    - Si formation_id est donné, cherche dans cette formation.
+    - Sinon, cherche dans TOUTES les formations du formateur.
+    - Retourne la première séance du jour trouvée + liste des élèves + présences actuelles.
+    """
+    formateur = get_formateur_connecte(db)
+    today = date.today()
+    
+    seance_active = None
+    
+    query = db.query(Seance).join(Niveau).join(Formation).filter(
+        Formation.formateur_id == formateur.id,
+        Seance.date_prevue == today
+    )
+    
+    if formation_id:
+        verify_ownership(db, formation_id, formateur.id)
+        query = query.filter(Formation.id == formation_id)
+        
+    seance_active = query.first()
+    
+    if not seance_active:
+        raise HTTPException(
+            status_code=404, 
+            detail="Aucune séance prévue aujourd'hui pour ce périmètre."
+        )
+        
+    # --- Chargement des élèves et présences ---
+    formation = seance_active.niveau.formation
+    inscriptions = db.query(Inscription).filter(
+        Inscription.formation_id == formation.id
+        # Optionnel: filter(Inscription.statut == 'actif')
+    ).all()
+    
+    eleves_data = []
+    for ins in inscriptions:
+        # Chercher présence existante pour CE couple (inscription, seance)
+        presence = db.query(Presence).filter(
+            Presence.inscription_id == ins.id,
+            Presence.seance_id == seance_active.id
+        ).first()
+        
+        status = "non_enregistre"
+        if presence:
+            if presence.present: status = "present"
+            elif presence.rattrapage: status = "rattrapage"
+            else: status = "absent"
+            
+        eleves_data.append({
+            "inscription_id": ins.id,
+            "eleve_id": ins.eleve.id,
+            "nom": ins.eleve.nom,
+            "prenom": ins.eleve.prenom,
+            "photo_url": "/static/img/default-avatar.png", # Placeholder
+            "presence_status": status,
+            "commentaire": presence.commentaire if presence else ""
+        })
+        
+    return {
+        "seance": {
+            "id": seance_active.id,
+            "titre": seance_active.titre,
+            "date": seance_active.date_prevue,
+            "niveau": seance_active.niveau.nom,
+            "formation_id": formation.id,
+            "formation_nom": formation.nom
+        },
+        "eleves": eleves_data
+    }
+
+@router.get("/seances/{seance_id}/eleves")
+async def get_eleves_for_seance_manual(
+    seance_id: int,
+    db: Session = Depends(get_db)
+):
+    """
+    FALLBACK: Si le formateur clique sur une séance spécifique dans l'historique/agenda.
+    Même logique que /sessions/active mais pour un ID précis.
+    """
+    formateur = get_formateur_connecte(db)
+    
+    seance = db.query(Seance).filter(Seance.id == seance_id).first()
+    if not seance:
+        raise HTTPException(404, "Séance introuvable")
+        
+    # Sécurité: Vérifier ownership via la formation
+    verify_ownership(db, seance.niveau.formation_id, formateur.id)
+    
+    # Chargement élèves (copie logique ci-dessus pour isolation)
+    inscriptions = db.query(Inscription).filter(
+        Inscription.formation_id == seance.niveau.formation_id
+    ).all()
+    
+    eleves_data = []
+    for ins in inscriptions:
+        presence = db.query(Presence).filter(
+            Presence.inscription_id == ins.id,
+            Presence.seance_id == seance.id
+        ).first()
+        
+        status = "non_enregistre"
+        if presence:
+            status = "present" if presence.present else ("rattrapage" if presence.rattrapage else "absent")
+
+        eleves_data.append({
+            "inscription_id": ins.id,
+            "eleve_id": ins.eleve.id,
+            "nom": ins.eleve.nom,
+            "prenom": ins.eleve.prenom,
+            "presence_status": status,
+            "commentaire": presence.commentaire if presence else ""
+        })
+        
+    return eleves_data
+
+# ==========================================
+# 💾 SAVING DATA
+# ==========================================
+
+@router.post("/presences/batch")
+async def save_presences_batch(data: Dict[str, Any], db: Session = Depends(get_db)):
+    """
+    CORE ACTION: Enregistre/Met à jour toute la liste de présence d'un coup.
+    Format attendu:
+    {
+        "seance_id": 123,
+        "presences": [
+            {"inscription_id": 1, "present": true, "rattrapage": false, "commentaire": ""},
+            ...
+        ]
+    }
+    """
+    formateur = get_formateur_connecte(db)
+    
+    seance_id = data.get("seance_id")
+    if not seance_id: raise HTTPException(400, "seance_id manquant")
+    
+    seance = db.query(Seance).filter(Seance.id == seance_id).first()
+    if not seance: raise HTTPException(404, "Séance introuvable")
+    
+    # Sécurité
+    verify_ownership(db, seance.niveau.formation_id, formateur.id)
+    
+    presences_list = data.get("presences", [])
+    stats = {"created": 0, "updated": 0}
+    
+    for item in presences_list:
+        ins_id = item.get("inscription_id")
+        is_present = item.get("present", False)
+        is_rattrapage = item.get("rattrapage", False)
+        comment = item.get("commentaire", "")
+        
+        # Logique métier: Rattrapage implique Présent
+        if is_rattrapage:
+            is_present = True
+            
+        # Chercher existant
+        presence = db.query(Presence).filter(
+            Presence.inscription_id == ins_id,
+            Presence.seance_id == seance_id
+        ).first()
+        
+        if presence:
+            # Update
+            presence.present = is_present
+            presence.rattrapage = is_rattrapage
+            presence.commentaire = comment
+            presence.date_enregistrement = datetime.now()
+            presence.enregistre_par_id = formateur.id
+            stats["updated"] += 1
+        else:
+            # Create
+            new_presence = Presence(
+                inscription_id=ins_id,
+                seance_id=seance_id,
+                present=is_present,
+                rattrapage=is_rattrapage,
+                commentaire=comment,
+                date_enregistrement=datetime.now(),
+                enregistre_par_id=formateur.id
+            )
+            db.add(new_presence)
+            stats["created"] += 1
+            
+    db.commit()
+    return {"success": True, "stats": stats}
+
+# ==========================================
+# 📖 CONSULTATION / HISTORY (READ OLY)
+# ==========================================
+
+@router.get("/eleves")
+async def get_directory(db: Session = Depends(get_db)):
+    """Annuaire global des élèves du formateur (toutes formations confondues)"""
+    # TODO: Optimiser avec jointure pour ne pas fetcher ALL eleves
+    eleves = db.query(Eleve).filter(Eleve.actif == True).all()
+    # Simple mapping for directory view
+    return [
+        {
+            "id": e.id,
+            "nom": e.nom,
+            "prenom": e.prenom,
+            "email": e.email,
+            "formations": [
+                {"nom": i.formation.nom, "statut": i.statut} 
+                for i in e.inscriptions if i.formation 
+                # Ideally filter by formateur here too
+            ]
+        }
+        for e in eleves
+    ]
+
+@router.get("/eleves/{inscription_id}/fiche")
+async def get_student_details(inscription_id: int, db: Session = Depends(get_db)):
+    """Fiche détaillée d'un élève (Progression, Historique)"""
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription: raise HTTPException(404, "Inscription introuvable")
+    
+    formateur = get_formateur_connecte(db)
+    verify_ownership(db, inscription.formation_id, formateur.id)
+    
+    # Calcul Taux Présence
+    taux = calculate_presence_rate(db, inscription_id)
+    
+    # TODO: Ajouter logique Niveaux Validés ici si nécessaire pour l'UI
+    
+    return {
+        "eleve": {
+            "id": inscription.eleve.id,
+            "nom": inscription.eleve.nom,
+            "prenom": inscription.eleve.prenom,
+            "email": inscription.eleve.email,
+            "telephone": inscription.eleve.telephone
+        },
+        "formation": {
+            "nom": inscription.formation.nom,
+            "statut": inscription.statut
+        },
+        "stats": {
+            "taux_presence": taux
+        }
+    }
+from fastapi import APIRouter, Depends, HTTPException, Query
+from sqlalchemy.orm import Session
+from sqlalchemy import and_, or_, func
+from typing import List, Optional
+from datetime import date, datetime
+
+from app.database import get_db
+from app.models import Formation, Niveau, Seance, Inscription, Presence, Eleve, Certificat, Formateur
+from app.schemas import (
+    FormationResponse,
+    NiveauResponse,
+    SeanceResponse,
+    InscriptionResponse,
+    PresenceCreate,
+    PresenceUpdate,
+    PresenceResponse,
+    EleveListItemResponse,
+    NiveauProgressResponse,
+    EleveFicheCompieteResponse,
+    PresenceHistoriqueResponse,
+)
+
+router = APIRouter(prefix="/api/formateur", tags=["formateur"])
+
+# ===== HELPERS =====
+
+# ===== CONSTANTE: FORMATEUR CONNECTÉ (TEMPORAIRE) =====
+FORMATEUR_ID_CONNECTE = 1
+
+def get_formateur_connecte(db: Session) -> Formateur:
+    """Récupérer le formateur connecté (hardcoded pour MVP)"""
+    formateur = db.query(Formateur).filter(Formateur.id == FORMATEUR_ID_CONNECTE).first()
+    if not formateur:
+        # Auto-créer le formateur pour le développement
+        from datetime import date as date_type
+        formateur = Formateur(
+            id=FORMATEUR_ID_CONNECTE,
+            nom="Belhaj",
+            prenom="Karim",
+            email="karim.belhaj@astba.tn",
+            telephone="98765432",
+            specialite="Robotique & Mécatronique",
+            date_embauche=date_type(2023, 9, 1),
+            actif=True
+        )
+        db.add(formateur)
+        db.commit()
+        db.refresh(formateur)
+    return formateur
+
+def verify_formation_belongs_to_formateur(db: Session, formation_id: int, formateur_id: int):
+    """Vérifier que la formation appartient au formateur"""
+    formation = db.query(Formation).filter(
+        and_(
+            Formation.id == formation_id,
+            Formation.formateur_id == formateur_id
+        )
+    ).first()
+    
+    if not formation:
+        raise HTTPException(
+            status_code=404,  # Using 404 to avoid leaking existence
+            detail="Formation non trouvée ou ne vous appartient pas"
+        )
+    return formation
+
+# ===== NOUVEAUX ENDPOINTS (MIGRATION) =====
+
+# 1. TOUS LES ÉLÈVES DU FORMATEUR
+@router.get("/eleves")
+async def get_all_eleves(db: Session = Depends(get_db)):
+    """Lister tous les élèves actifs pour le formateur"""
+    # Pour l'instant, on retourne tous les élèves actifs
+    # TODO: Filtrer strictement par formateur plus tard
+    eleves = db.query(Eleve).filter(Eleve.actif == True).all()
+    
+    result = []
+    for eleve in eleves:
+        # Inscriptions
+        inscriptions = db.query(Inscription).filter(Inscription.eleve_id == eleve.id).all()
+        formations_list = []
+        for ins in inscriptions:
+            if ins.formation:
+                formations_list.append({
+                    "formation_id": ins.formation.id,
+                    "formation_nom": ins.formation.nom,
+                    "statut": ins.statut
+                })
+        
+        result.append({
+            "id": eleve.id,
+            "nom": eleve.nom,
+            "prenom": eleve.prenom,
+            "email": eleve.email,
+            "telephone": eleve.telephone,
+            "date_naissance": eleve.date_naissance.isoformat() if eleve.date_naissance else None,
+            "adresse": eleve.adresse,
+            "actif": eleve.actif,
+            "formations": formations_list
+        })
+    return result
+
+# 2. SÉANCES D'AUJOURD'HUI
+@router.get("/seances/today")
+async def get_seances_today(db: Session = Depends(get_db)):
+    formateur = get_formateur_connecte(db)
+    today = date.today()
+    
+    formations = db.query(Formation).filter(
+        Formation.formateur_id == formateur.id,
+        Formation.active == True
+    ).all()
+    
+    if not formations: return []
+    
+    formation_ids = [f.id for f in formations]
+    niveaux = db.query(Niveau).filter(Niveau.formation_id.in_(formation_ids)).all()
+    
+    if not niveaux: return []
+    
+    niveau_ids = [n.id for n in niveaux]
+    seances = db.query(Seance).filter(
+        Seance.niveau_id.in_(niveau_ids),
+        Seance.date_prevue == today
+    ).all()
+    
+    result = []
+    for seance in seances:
+        niveau = seance.niveau
+        formation = niveau.formation
+        # Students
+        inscriptions = db.query(Inscription).filter(Inscription.formation_id == formation.id).all()
+        eleves_list = []
+        for ins in inscriptions:
+            presence = db.query(Presence).filter(
+                Presence.inscription_id == ins.id,
+                Presence.seance_id == seance.id
+            ).first()
+            
+            status_text = "non_enregistre"
+            if presence:
+                if presence.present: status_text = "present"
+                elif presence.rattrapage: status_text = "rattrapage"
+                else: status_text = "absent"
+            
+            eleves_list.append({
+                "inscription_id": ins.id,
+                "eleve_id": ins.eleve.id,
+                "nom": ins.eleve.nom,
+                "prenom": ins.eleve.prenom,
+                "presence_status": status_text
+            })
+            
+        result.append({
+            "formation_id": formation.id,
+            "formation_nom": formation.nom,
+            "niveau_id": niveau.id,
+            "niveau_nom": niveau.nom,
+            "seance": {
+                "id": seance.id,
+                "numero_seance": seance.numero_seance,
+                "titre": seance.titre,
+                "start_time": "09:00", # Mock time
+                "end_time": "11:00",   # Mock time
+                "date_prevue": seance.date_prevue.isoformat()
+            },
+            "eleves": eleves_list,
+            "total_eleves": len(eleves_list)
+        })
+    return result
+
+# 3. SESSION ACTIVE
+@router.get("/sessions/active")
+async def get_active_session(formation_id: Optional[int] = None, db: Session = Depends(get_db)):
+    formateur = get_formateur_connecte(db)
+    today = date.today()
+    
+    if formation_id:
+        verify_formation_belongs_to_formateur(db, formation_id, formateur.id)
+        formations = [db.query(Formation).filter(Formation.id == formation_id).first()]
+    else:
+        formations = db.query(Formation).filter(Formation.formateur_id == formateur.id, Formation.active == True).all()
+    
+    if not formations: raise HTTPException(404, "Aucune formation")
+    
+    for formation in formations:
+        for niveau in formation.niveaux:
+            seance = db.query(Seance).filter(Seance.niveau_id == niveau.id, Seance.date_prevue == today).first()
+            if seance:
+                # Found active session
+                inscriptions = db.query(Inscription).filter(Inscription.formation_id == formation.id).all()
+                eleves_list = []
+                for ins in inscriptions:
+                    presence = db.query(Presence).filter(Presence.inscription_id == ins.id, Presence.seance_id == seance.id).first()
+                    status_text = "non_enregistre"
+                    if presence:
+                        status_text = "present" if presence.present else ("rattrapage" if presence.rattrapage else "absent")
+                    
+                    eleves_list.append({
+                        "inscription_id": ins.id,
+                        "eleve_id": ins.eleve.id,
+                        "nom": ins.eleve.nom,
+                        "prenom": ins.eleve.prenom,
+                        "presence_status": status_text
+                    })
+                
+                return {
+                    "formation_id": formation.id,
+                    "formation_nom": formation.nom,
+                    "niveau_id": niveau.id,
+                    "niveau_nom": niveau.nom,
+                    "seance": {
+                        "id": seance.id,
+                        "numero_seance": seance.numero_seance,
+                        "titre": seance.titre,
+                        "date_prevue": seance.date_prevue.isoformat()
+                    },
+                    "eleves": eleves_list,
+                    "total_eleves": len(eleves_list)
+                }
+    raise HTTPException(404, "Aucune séance active aujourd'hui")
+
+    """Calculer le taux de présence d'un élève"""
+    total_seances = (
+        db.query(func.count(Presence.id))
+        .filter(Presence.inscription_id == inscription_id)
+        .scalar()
+    )
+    if total_seances == 0:
+        return 0.0
+
+    presentes = (
+        db.query(func.count(Presence.id))
+        .filter(
+            and_(
+                Presence.inscription_id == inscription_id,
+                or_(Presence.present == True, Presence.rattrapage == True),
+            )
+        )
+        .scalar()
+    )
+    return (presentes / total_seances) * 100
+
+
+def get_niveaux_valides(db: Session, inscription_id: int) -> tuple:
+    """
+    Compter les niveaux validés (6/6 présences)
+    Retourne: (nombre_valides, liste_progression_par_niveau)
+    """
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription:
+        return 0, []
+
+    formation = inscription.formation
+    niveaux = db.query(Niveau).filter(Niveau.formation_id == formation.id).order_by(
+        Niveau.numero_niveau
+    ).all()
+
+    niveaux_progress = []
+    nombre_valides = 0
+
+    for niveau in niveaux:
+        seances = db.query(Seance).filter(Seance.niveau_id == niveau.id).all()
+        nombre_seances = len(seances)
+
+        presences = (
+            db.query(Presence)
+            .join(Seance, Presence.seance_id == Seance.id)
+            .filter(
+                and_(
+                    Presence.inscription_id == inscription_id,
+                    Seance.niveau_id == niveau.id,
+                )
+            )
+            .all()
+        )
+
+        nombre_presentes = sum(
+            1 for p in presences if p.present or p.rattrapage
+        )
+        nombre_absentes = len(presences) - nombre_presentes
+        nombre_rattrappages = sum(1 for p in presences if p.rattrapage)
+
+        valide = nombre_presentes == 6
+
+        niveaux_progress.append(
+            {
+                "numero_niveau": niveau.numero_niveau,
+                "nom": niveau.nom,
+                "nombre_seances": nombre_seances,
+                "nombre_presentes": nombre_presentes,
+                "nombre_absentes": nombre_absentes,
+                "nombre_rattrappages": nombre_rattrappages,
+                "valide": valide,
+            }
+        )
+
+        if valide:
+            nombre_valides += 1
+
+    return nombre_valides, niveaux_progress
+
+
+# ===== UC-F1: FORMATIONS =====
+
+@router.get("/formations", response_model=List[FormationResponse])
+async def list_formations(db: Session = Depends(get_db)):
+    """UC-F1: Formations affectées au formateur"""
+    formations = db.query(Formation).filter(Formation.active == True).all()
+    return formations
+
+
+# ===== UC-F4: NIVEAUX D'UNE FORMATION =====
+
+@router.get("/formations/{formation_id}/niveaux", response_model=List[NiveauResponse])
+async def list_niveaux_formation(formation_id: int, db: Session = Depends(get_db)):
+    """UC-F4: Niveaux d'une formation"""
+    formation = db.query(Formation).filter(Formation.id == formation_id).first()
+    if not formation:
+        raise HTTPException(status_code=404, detail="Formation non trouvée")
+
+    niveaux = (
+        db.query(Niveau)
+        .filter(Niveau.formation_id == formation_id)
+        .order_by(Niveau.numero_niveau)
+        .all()
+    )
+    return niveaux
+
+
+# ===== UC-F5: SÉANCES D'UN NIVEAU =====
+
+@router.get("/niveaux/{niveau_id}/seances", response_model=List[SeanceResponse])
+async def list_seances_niveau(niveau_id: int, db: Session = Depends(get_db)):
+    """UC-F5: Séances d'un niveau"""
+    niveau = db.query(Niveau).filter(Niveau.id == niveau_id).first()
+    if not niveau:
+        raise HTTPException(status_code=404, detail="Niveau non trouvé")
+
+    seances = (
+        db.query(Seance)
+        .filter(Seance.niveau_id == niveau_id)
+        .order_by(Seance.numero_seance)
+        .all()
+    )
+    return seances
+
+
+# ===== UC-F2: ÉLÈVES D'UNE FORMATION =====
+
+@router.get("/formations/{formation_id}/eleves", response_model=List[EleveListItemResponse])
+async def list_eleves_formation(formation_id: int, db: Session = Depends(get_db)):
+    """UC-F2: Élèves inscrits à une formation"""
+    formation = db.query(Formation).filter(Formation.id == formation_id).first()
+    if not formation:
+        raise HTTPException(status_code=404, detail="Formation non trouvée")
+
+    inscriptions = (
+        db.query(Inscription)
+        .filter(Inscription.formation_id == formation_id)
+        .all()
+    )
+
+    result = []
+    for insc in inscriptions:
+        eleve = insc.eleve
+        presence_rate = calculate_presence_rate(db, insc.id)
+
+        total_presences = (
+            db.query(func.count(Presence.id))
+            .filter(Presence.inscription_id == insc.id)
+            .scalar() or 0
+        )
+
+        result.append(
+            EleveListItemResponse(
+                id=eleve.id,
+                inscription_id=insc.id,
+                nom=eleve.nom,
+                prenom=eleve.prenom,
+                email=eleve.email,
+                formation_id=formation_id,
+                formation_nom=formation.nom,
+                statut=insc.statut,
+                nombre_seances_total=total_presences,
+                nombre_seances_presentes=int(
+                    (presence_rate / 100 * total_presences) if total_presences > 0 else 0
+                ),
+                taux_presence=presence_rate,
+            )
+        )
+
+    return result
+
+
+# ===== UC-F3: FICHE COMPLÈTE ÉLÈVE =====
+
+@router.get("/eleves/{inscription_id}", response_model=EleveFicheCompieteResponse)
+async def get_eleve_fiche(inscription_id: int, db: Session = Depends(get_db)):
+    """UC-F3: Fiche complète d'un élève"""
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription non trouvée")
+
+    eleve = inscription.eleve
+    formation = inscription.formation
+
+    niveaux_valides, niveaux_progress = get_niveaux_valides(db, inscription_id)
+    presence_rate = calculate_presence_rate(db, inscription_id)
+
+    return EleveFicheCompieteResponse(
+        id=eleve.id,
+        nom=eleve.nom,
+        prenom=eleve.prenom,
+        email=eleve.email,
+        telephone=eleve.telephone,
+        adresse=eleve.adresse,
+        date_naissance=eleve.date_naissance,
+        inscription_id=inscription_id,
+        formation_id=formation.id,
+        formation_nom=formation.nom,
+        statut=inscription.statut,
+        niveaux_progress=[NiveauProgressResponse(**p) for p in niveaux_progress],
+        niveaux_valides=niveaux_valides,
+        taux_presence_global=presence_rate,
+    )
+
+
+# ===== UC-F6: ENREGISTRER PRÉSENCE =====
+
+@router.post("/presence/enregistrer", response_model=PresenceResponse)
+async def register_presence(data: PresenceCreate, db: Session = Depends(get_db)):
+    """UC-F6: Enregistrer une présence"""
+    inscription = db.query(Inscription).filter(Inscription.id == data.inscription_id).first()
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription non trouvée")
+
+    seance = db.query(Seance).filter(Seance.id == data.seance_id).first()
+    if not seance:
+        raise HTTPException(status_code=404, detail="Séance non trouvée")
+
+    presence = (
+        db.query(Presence)
+        .filter(
+            and_(
+                Presence.inscription_id == data.inscription_id,
+                Presence.seance_id == data.seance_id,
+            )
+        )
+        .first()
+    )
+
+    if presence:
+        presence.present = data.present
+        presence.rattrapage = data.rattrapage
+        presence.commentaire = data.commentaire
+        presence.date_enregistrement = datetime.now()
+    else:
+        presence = Presence(
+            inscription_id=data.inscription_id,
+            seance_id=data.seance_id,
+            present=data.present,
+            rattrapage=data.rattrapage,
+            commentaire=data.commentaire,
+            date_enregistrement=datetime.now(),
+        )
+        db.add(presence)
+
+    db.commit()
+    db.refresh(presence)
+    return presence
+
+
+# ===== UC-F7: MODIFIER PRÉSENCE =====
+
+@router.put("/presence/{presence_id}", response_model=PresenceResponse)
+async def update_presence(
+    presence_id: int, data: PresenceUpdate, db: Session = Depends(get_db)
+):
+    """UC-F7: Modifier une présence"""
+    presence = db.query(Presence).filter(Presence.id == presence_id).first()
+    if not presence:
+        raise HTTPException(status_code=404, detail="Présence non trouvée")
+
+    if data.present is not None:
+        presence.present = data.present
+    if data.rattrapage is not None:
+        presence.rattrapage = data.rattrapage
+    if data.commentaire is not None:
+        presence.commentaire = data.commentaire
+
+    presence.date_enregistrement = datetime.now()
+    db.commit()
+    db.refresh(presence)
+    return presence
+
+
+# ===== UC-F8: RATTRAPER UNE SÉANCE =====
+
+@router.post("/presence/rattraper")
+async def register_rattrapage(
+    inscription_id: int, seance_id: int, db: Session = Depends(get_db)
+):
+    """UC-F8: Rattraper une séance"""
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription non trouvée")
+
+    seance = db.query(Seance).filter(Seance.id == seance_id).first()
+    if not seance:
+        raise HTTPException(status_code=404, detail="Séance non trouvée")
+
+    presence = (
+        db.query(Presence)
+        .filter(
+            and_(
+                Presence.inscription_id == inscription_id,
+                Presence.seance_id == seance_id,
+            )
+        )
+        .first()
+    )
+
+    if not presence:
+        raise HTTPException(status_code=404, detail="Présence non trouvée")
+
+    presence.present = True
+    presence.rattrapage = True
+    presence.date_enregistrement = datetime.now()
+
+    niveaux_valides, _ = get_niveaux_valides(db, inscription_id)
+
+    if niveaux_valides == 4:
+        inscription.statut = "terminee"
+
+        cert = db.query(Certificat).filter(Certificat.inscription_id == inscription_id).first()
+        if not cert:
+            cert = Certificat(
+                inscription_id=inscription_id,
+                numero_certificat=f"CERT-{inscription_id}-{datetime.now().strftime('%Y%m%d%H%M%S')}",
+                date_generation=date.today(),
+                genere_par="system",
+            )
+            db.add(cert)
+
+    db.commit()
+    return {"success": True, "niveaux_valides": niveaux_valides}
+
+
+# ===== UC-F9: SÉANCES MANQUÉES =====
+
+@router.get("/eleves/{inscription_id}/seances-manquees")
+async def get_seances_manquees(inscription_id: int, db: Session = Depends(get_db)):
+    """UC-F9: Séances manquées"""
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription non trouvée")
+
+    formation = inscription.formation
+    niveaux = db.query(Niveau).filter(Niveau.formation_id == formation.id).all()
+    all_seances = []
+
+    for niveau in niveaux:
+        seances = db.query(Seance).filter(Seance.niveau_id == niveau.id).all()
+        all_seances.extend(seances)
+
+    manquees = []
+    for seance in all_seances:
+        presence = (
+            db.query(Presence)
+            .filter(
+                and_(
+                    Presence.inscription_id == inscription_id,
+                    Presence.seance_id == seance.id,
+                )
+            )
+            .first()
+        )
+
+        if not presence or (not presence.present and not presence.rattrapage):
+            manquees.append(
+                {
+                    "seance_id": seance.id,
+                    "niveau_id": seance.niveau_id,
+                    "numero_seance": seance.numero_seance,
+                    "titre": seance.titre,
+                    "date_prevue": seance.date_prevue,
+                }
+            )
+
+    return {"seances_manquees": manquees, "nombre": len(manquees)}
+
+
+# ===== UC-F10: HISTORIQUE PRÉSENCES =====
+
+@router.get("/eleves/{inscription_id}/presences", response_model=List[PresenceHistoriqueResponse])
+async def get_historique_presences(
+    inscription_id: int,
+    limit: Optional[int] = Query(100, ge=1, le=1000),
+    db: Session = Depends(get_db)
+):
+    """UC-F10: Historique des présences"""
+    inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+    if not inscription:
+        raise HTTPException(status_code=404, detail="Inscription non trouvée")
+
+    presences = (
+        db.query(Presence)
+        .join(Seance, Presence.seance_id == Seance.id)
+        .filter(Presence.inscription_id == inscription_id)
+        .order_by(Presence.date_enregistrement.desc())
+        .limit(limit)
+        .all()
+    )
+
+    result = []
+    for p in presences:
+        seance = p.seance
+        niveau = seance.niveau
+        result.append(
+            PresenceHistoriqueResponse(
+                id=p.id,
+                seance_id=seance.id,
+                numero_seance=seance.numero_seance,
+                titre_seance=seance.titre,
+                niveau_num=niveau.numero_niveau,
+                date_prevue=seance.date_prevue,
+                present=p.present,
+                rattrapage=p.rattrapage,
+                date_enregistrement=p.date_enregistrement,
+                commentaire=p.commentaire,
+            )
+        )
+
+    return result
+
+
+# 4. ÉLÈVES D'UNE SÉANCE (CRITIQUE POUR LE FRONTEND)
+@router.get("/seances/{seance_id}/eleves")
+async def get_eleves_seance(seance_id: int, db: Session = Depends(get_db)):
+    """Obtenir la liste des élèves pour une séance spécifique"""
+    formateur = get_formateur_connecte(db)
+    seance = db.query(Seance).filter(Seance.id == seance_id).first()
+    if not seance: raise HTTPException(404, "Séance non trouvée")
+    
+    niveau = seance.niveau
+    formation = niveau.formation
+    verify_formation_belongs_to_formateur(db, formation.id, formateur.id)
+    
+    inscriptions = db.query(Inscription).filter(Inscription.formation_id == formation.id).all()
+    
+    eleves_list = []
+    for ins in inscriptions:
+        presence = db.query(Presence).filter(Presence.inscription_id == ins.id, Presence.seance_id == seance.id).first()
+        
+        status_text = "non_enregistre"
+        if presence:
+            if presence.present: status_text = "present"
+            elif presence.rattrapage: status_text = "rattrapage"
+            else: status_text = "absent"
+
+        eleves_list.append({
+            "inscription_id": ins.id,
+            "eleve_id": ins.eleve.id,
+            "nom": ins.eleve.nom,
+            "prenom": ins.eleve.prenom,
+            "email": ins.eleve.email,
+            "presence_status": status_text,
+            "status": status_text,
+            "rattrapage": presence.rattrapage if presence else False,
+            "commentaire": presence.commentaire if presence else ""
+        })
+    return eleves_list
+
+
+# 5. ENREGISTREMENT BATCH (CRITIQUE POUR SAUVEGARDE)
+@router.post("/presences/batch")
+async def create_presences_batch(data: dict, db: Session = Depends(get_db)):
+    formateur = get_formateur_connecte(db)
+    seance_id = data.get("seance_id")
+    presences_data = data.get("presences", [])
+    
+    if not seance_id: raise HTTPException(400, "seance_id requis")
+    
+    seance = db.query(Seance).filter(Seance.id == seance_id).first()
+    if not seance: raise HTTPException(404, "Séance non trouvée")
+    
+    # Verify ownership
+    verify_formation_belongs_to_formateur(db, seance.niveau.formation.id, formateur.id)
+    
+    created_count = 0
+    updated_count = 0
+    
+    for p_data in presences_data:
+        inscription_id = p_data.get("inscription_id")
+        if not inscription_id: continue
+        
+        # Verify inscription belongs to formulation
+        inscription = db.query(Inscription).filter(Inscription.id == inscription_id).first()
+        if not inscription or inscription.formation_id != seance.niveau.formation.id: continue
+        
+        existing = db.query(Presence).filter(Presence.inscription_id == inscription_id, Presence.seance_id == seance_id).first()
+        
+        present = p_data.get("present", False)
+        rattrapage = p_data.get("rattrapage", False)
+        commentaire = p_data.get("commentaire", "")
+        
+        if existing:
+            existing.present = present
+            existing.rattrapage = rattrapage
+            existing.commentaire = commentaire
+            existing.date_enregistrement = datetime.now()
+            existing.enregistre_par_id = formateur.id
+            updated_count += 1
+        else:
+            new_p = Presence(
+                inscription_id=inscription_id,
+                seance_id=seance_id,
+                enregistre_par_id=formateur.id,
+                present=present,
+                rattrapage=rattrapage,
+                commentaire=commentaire,
+                date_enregistrement=datetime.now()
+            )
+            db.add(new_p)
+            created_count += 1
+            
+    db.commit()
+    return {"success": True, "created": created_count, "updated": updated_count}

@@ -1,16 +1,28 @@
 """
-Niveau (Level) model module
+Model: Niveau
+Chaque niveau a 6 séances obligatoires pour être validé.
 """
-from sqlalchemy import Column, Integer, String, DateTime
-from datetime import datetime
+from sqlalchemy import Column, Integer, String, ForeignKey
+from sqlalchemy.orm import relationship
 from app.database import Base
 
+
 class Niveau(Base):
-    """Level model"""
+    """
+    Table: niveaux
+    Niveaux d'une formation (1 à 4 par formation)
+    Chaque niveau DOIT avoir exactement 6 séances pour validation.
+    """
     __tablename__ = "niveaux"
-    
+
     id = Column(Integer, primary_key=True, index=True)
-    name = Column(String, unique=True, index=True)
-    description = Column(String)
-    created_at = Column(DateTime, default=datetime.utcnow)
-    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    formation_id = Column(Integer, ForeignKey("formations.id"), nullable=False, index=True)
+    numero_niveau = Column(Integer, nullable=False)  # 1, 2, 3, 4
+    nom = Column(String(100), nullable=False)
+
+    # Relationships
+    formation = relationship("Formation", back_populates="niveaux")
+    seances = relationship("Seance", back_populates="niveau", cascade="all, delete-orphan")
+
+    def __repr__(self):
+        return f"<Niveau {self.numero_niveau} - {self.nom}>"

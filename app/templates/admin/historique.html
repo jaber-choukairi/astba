@@ -1,18 +1,834 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Historique - ASTAB</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>Historique - ASTBA Admin</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 260px;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .logo h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+        }
+
+        .logo p {
+            font-size: 0.875rem;
+            opacity: 0.8;
+            margin-top: 0.25rem;
+        }
+
+        .nav-menu {
+            list-style: none;
+        }
+
+        .nav-item {
+            margin-bottom: 0.5rem;
+        }
+
+        .nav-link {
+            display: flex;
+            align-items: center;
+            padding: 0.875rem 1.5rem;
+            color: rgba(255, 255, 255, 0.8);
+            text-decoration: none;
+            transition: all 0.3s ease;
+            border-left: 3px solid transparent;
+        }
+
+        .nav-link:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .nav-link.active {
+            background-color: rgba(250, 204, 21, 0.15);
+            color: #FACC15;
+            border-left-color: #FACC15;
+        }
+
+        .nav-icon {
+            margin-right: 0.75rem;
+            font-size: 1.25rem;
+        }
+
+        /* Main Content */
+        .main-content {
+            flex: 1;
+            margin-left: 260px;
+            padding: 2rem;
+        }
+
+        .header {
+            background-color: white;
+            padding: 1.5rem 2rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        .header h2 {
+            color: #1E3A8A;
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 0.95rem;
+        }
+
+        /* Filters Section */
+        .filters-card {
+            background-color: white;
+            padding: 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            margin-bottom: 2rem;
+        }
+
+        .filters-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1E3A8A;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+        }
+
+        .filters-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #555;
+            margin-bottom: 0.5rem;
+        }
+
+        .filter-input,
+        .filter-select {
+            padding: 0.625rem 0.875rem;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .filter-input:focus,
+        .filter-select:focus {
+            outline: none;
+            border-color: #1E3A8A;
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+        }
+
+        .btn {
+            padding: 0.625rem 1.25rem;
+            border: none;
+            border-radius: 6px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary {
+            background-color: #1E3A8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #152d6e;
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #555;
+        }
+
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        /* Table Section */
+        .table-card {
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .table-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .table-count {
+            font-size: 0.875rem;
+            color: #666;
+            background-color: #f3f4f6;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+        }
+
+        .table-wrapper {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        thead {
+            background-color: #f9fafb;
+        }
+
+        th {
+            text-align: left;
+            padding: 1rem 1.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #555;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        td {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid #f3f4f6;
+            font-size: 0.95rem;
+        }
+
+        tbody tr {
+            transition: background-color 0.2s ease;
+        }
+
+        tbody tr:hover {
+            background-color: #f9fafb;
+        }
+
+        .action-badge {
+            display: inline-block;
+            padding: 0.375rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.8125rem;
+            font-weight: 500;
+        }
+
+        .badge-create {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+
+        .badge-update {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-delete {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+
+        .badge-export {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .user-info {
+            display: flex;
+            align-items: center;
+        }
+
+        .user-avatar {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background-color: #1E3A8A;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            margin-right: 0.75rem;
+            font-size: 0.875rem;
+        }
+
+        .user-name {
+            font-weight: 500;
+        }
+
+        .target-info {
+            color: #666;
+        }
+
+        .target-type {
+            font-size: 0.8125rem;
+            color: #999;
+            display: block;
+            margin-top: 0.125rem;
+        }
+
+        .date-info {
+            color: #666;
+        }
+
+        .time-info {
+            font-size: 0.8125rem;
+            color: #999;
+            display: block;
+            margin-top: 0.125rem;
+        }
+
+        /* Highlight important actions */
+        tr.highlight-danger {
+            background-color: #fef2f2;
+        }
+
+        tr.highlight-danger:hover {
+            background-color: #fee2e2;
+        }
+
+        /* Pagination */
+        .pagination {
+            padding: 1.25rem 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .pagination-info {
+            font-size: 0.875rem;
+            color: #666;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .page-btn {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid #ddd;
+            background-color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.875rem;
+            transition: all 0.3s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background-color: #f3f4f6;
+            border-color: #1E3A8A;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .page-btn.active {
+            background-color: #1E3A8A;
+            color: white;
+            border-color: #1E3A8A;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .sidebar {
+                width: 220px;
+            }
+
+            .main-content {
+                margin-left: 220px;
+            }
+
+            .filters-grid {
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                position: fixed;
+                left: -260px;
+                z-index: 1000;
+                transition: left 0.3s ease;
+            }
+
+            .sidebar.open {
+                left: 0;
+            }
+
+            .main-content {
+                margin-left: 0;
+                padding: 1rem;
+            }
+
+            .header {
+                padding: 1rem;
+            }
+
+            .filters-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .table-header {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+
+            th, td {
+                padding: 0.75rem 1rem;
+                font-size: 0.875rem;
+            }
+
+            .pagination {
+                flex-direction: column;
+                gap: 1rem;
+                align-items: flex-start;
+            }
+        }
+    </style>
 </head>
 <body>
-    <div class="historique-container">
-        <h1>Historique</h1>
-        <div class="historique-content">
-            <!-- TODO: Add historique content -->
-        </div>
+    <div class="container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="logo">
+                <h1>ASTBA</h1>
+                <p>Administration</p>
+            </div>
+            <nav>
+                <ul class="nav-menu">
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <span class="nav-icon">📊</span>
+                            <span>Dashboard</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <span class="nav-icon">👥</span>
+                            <span>Élèves</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link">
+                            <span class="nav-icon">📜</span>
+                            <span>Certificats</span>
+                        </a>
+                    </li>
+                    <li class="nav-item">
+                        <a href="#" class="nav-link active">
+                            <span class="nav-icon">📋</span>
+                            <span>Historique</span>
+                        </a>
+                    </li>
+                </ul>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <h2>Historique des Actions</h2>
+                <p>Consultez toutes les actions effectuées sur la plateforme</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters-card">
+                <div class="filters-title">
+                    🔍 Filtres
+                </div>
+                <div class="filters-grid">
+                    <div class="filter-group">
+                        <label class="filter-label">Utilisateur</label>
+                        <select class="filter-select" id="userFilter">
+                            <option value="">Tous les utilisateurs</option>
+                            <option value="admin">Admin Principal</option>
+                            <option value="marie">Marie Dubois</option>
+                            <option value="jean">Jean Martin</option>
+                            <option value="sophie">Sophie Laurent</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Type d'action</label>
+                        <select class="filter-select" id="actionFilter">
+                            <option value="">Toutes les actions</option>
+                            <option value="create">Création</option>
+                            <option value="update">Modification</option>
+                            <option value="delete">Suppression</option>
+                            <option value="export">Export</option>
+                        </select>
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Date de début</label>
+                        <input type="date" class="filter-input" id="dateStart">
+                    </div>
+                    <div class="filter-group">
+                        <label class="filter-label">Date de fin</label>
+                        <input type="date" class="filter-input" id="dateEnd">
+                    </div>
+                </div>
+                <div class="filter-actions">
+                    <button class="btn btn-primary" onclick="applyFilters()">Appliquer les filtres</button>
+                    <button class="btn btn-secondary" onclick="resetFilters()">Réinitialiser</button>
+                </div>
+            </div>
+
+            <!-- History Table -->
+            <div class="table-card">
+                <div class="table-header">
+                    <h3 class="table-title">Actions Récentes</h3>
+                    <span class="table-count">247 actions</span>
+                </div>
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Utilisateur</th>
+                                <th>Action</th>
+                                <th>Cible</th>
+                                <th>Date & Heure</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="highlight-danger">
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">MD</div>
+                                        <span class="user-name">Marie Dubois</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-delete">Suppression</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Certificat #2847
+                                        <span class="target-type">Certificat médical</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        07/02/2026
+                                        <span class="time-info">14:32</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">AP</div>
+                                        <span class="user-name">Admin Principal</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-create">Création</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Lucas Bernard
+                                        <span class="target-type">Nouvel élève</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        07/02/2026
+                                        <span class="time-info">13:45</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">JM</div>
+                                        <span class="user-name">Jean Martin</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-update">Modification</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Emma Rousseau
+                                        <span class="target-type">Élève - Formation B</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        07/02/2026
+                                        <span class="time-info">11:20</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">SL</div>
+                                        <span class="user-name">Sophie Laurent</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-export">Export</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Liste des élèves 2026
+                                        <span class="target-type">Export CSV</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        07/02/2026
+                                        <span class="time-info">10:15</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">AP</div>
+                                        <span class="user-name">Admin Principal</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-create">Création</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Certificat #2846
+                                        <span class="target-type">Attestation de formation</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        06/02/2026
+                                        <span class="time-info">16:42</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr class="highlight-danger">
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">MD</div>
+                                        <span class="user-name">Marie Dubois</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-delete">Suppression</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Pierre Lefebvre
+                                        <span class="target-type">Élève</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        06/02/2026
+                                        <span class="time-info">15:28</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">JM</div>
+                                        <span class="user-name">Jean Martin</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-update">Modification</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Formation Avancée
+                                        <span class="target-type">Programme de formation</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        06/02/2026
+                                        <span class="time-info">14:10</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">SL</div>
+                                        <span class="user-name">Sophie Laurent</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-create">Création</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Camille Moreau
+                                        <span class="target-type">Nouvel élève</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        06/02/2026
+                                        <span class="time-info">11:55</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">AP</div>
+                                        <span class="user-name">Admin Principal</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-update">Modification</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Certificat #2845
+                                        <span class="target-type">Certificat médical</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        05/02/2026
+                                        <span class="time-info">17:20</span>
+                                    </div>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>
+                                    <div class="user-info">
+                                        <div class="user-avatar">MD</div>
+                                        <span class="user-name">Marie Dubois</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <span class="action-badge badge-export">Export</span>
+                                </td>
+                                <td>
+                                    <div class="target-info">
+                                        Rapport mensuel
+                                        <span class="target-type">Export PDF</span>
+                                    </div>
+                                </td>
+                                <td>
+                                    <div class="date-info">
+                                        05/02/2026
+                                        <span class="time-info">09:30</span>
+                                    </div>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <!-- Pagination -->
+                <div class="pagination">
+                    <div class="pagination-info">
+                        Affichage de 1 à 10 sur 247 actions
+                    </div>
+                    <div class="pagination-controls">
+                        <button class="page-btn" disabled>← Précédent</button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <button class="page-btn">4</button>
+                        <button class="page-btn">5</button>
+                        <button class="page-btn">Suivant →</button>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
-    <script src="/static/js/admin.js"></script>
+
+    <script>
+        // Filter functionality
+        function applyFilters() {
+            const user = document.getElementById('userFilter').value;
+            const action = document.getElementById('actionFilter').value;
+            const dateStart = document.getElementById('dateStart').value;
+            const dateEnd = document.getElementById('dateEnd').value;
+
+            console.log('Applying filters:', { user, action, dateStart, dateEnd });
+            // Add your filter logic here
+            alert('Filtres appliqués avec succès!');
+        }
+
+        function resetFilters() {
+            document.getElementById('userFilter').value = '';
+            document.getElementById('actionFilter').value = '';
+            document.getElementById('dateStart').value = '';
+            document.getElementById('dateEnd').value = '';
+            console.log('Filters reset');
+        }
+
+        // Set default date to today
+        const today = new Date().toISOString().split('T')[0];
+        document.getElementById('dateEnd').value = today;
+    </script>
 </body>
 </html>

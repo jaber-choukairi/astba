@@ -5,10 +5,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Formations - ASTBA</title>
+
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
-        rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+          rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/responsable.css">
     <script src="https://unpkg.com/lucide@latest"></script>
+
     <style>
         .formation-card {
             transition: all 0.3s ease;
@@ -19,224 +21,140 @@
             box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
         }
 
-        .formation-card.expanded {
-            border-left-color: var(--primary-900);
-        }
-
-        .expand-section {
-            max-height: 0;
-            overflow: hidden;
-            transition: max-height 0.4s ease-out;
-        }
-
-        .expand-section.expanded {
-            max-height: 2000px;
-        }
-
-        .expand-btn {
-            transition: transform 0.3s ease;
-        }
-
-        .expand-btn.expanded {
-            transform: rotate(180deg);
-        }
-
-        .seance-card {
-            transition: all 0.2s ease;
-        }
-
-        .seance-card:hover {
-            transform: translateX(4px);
-            background: var(--gray-100);
-        }
-
-        .level-badge {
-            display: inline-flex;
-            align-items: center;
-            justify-content: center;
-            width: 40px;
-            height: 40px;
-            border-radius: 12px;
-            color: white;
-            font-weight: 700;
+        .badge-outline {
+            border: 1px solid var(--gray-300);
+            color: var(--gray-700);
         }
     </style>
 </head>
 
 <body>
-    <div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
 
-    <div class="app-container">
-        <!-- Sidebar -->
-        <aside id="sidebar" class="sidebar">
-            <div class="sidebar-header">
-                <div class="sidebar-logo">
-                    <div class="sidebar-logo-icon">A</div>
-                    <div class="sidebar-logo-text">
-                        <h1>ASTBA</h1>
-                        <p>Gestion de Formation</p>
-                    </div>
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">A</div>
+                <div class="sidebar-logo-text">
+                    <h1>ASTBA</h1>
+                    <p>Responsable de formations</p>
                 </div>
             </div>
+        </div>
 
-            <nav class="sidebar-nav">
-                <p class="sidebar-section-title">Menu Principal</p>
-                <a href="/responsable/dashboard" class="sidebar-link">
-                    <div class="sidebar-link-icon"><i data-lucide="layout-dashboard"
-                            style="width:20px;height:20px;"></i></div>
-                    <span>Dashboard</span>
-                </a>
-                <a href="/responsable/formations" class="sidebar-link active">
-                    <div class="sidebar-link-icon"><i data-lucide="book-open" style="width:20px;height:20px;"></i></div>
-                    <span>Formations</span>
-                    <span class="sidebar-badge sidebar-badge-primary" id="formationCount">5</span>
-                </a>
-                <a href="/responsable/affectations" class="sidebar-link">
-                    <div class="sidebar-link-icon"><i data-lucide="users-round" style="width:20px;height:20px;"></i>
-                    </div>
-                    <span>Affectations</span>
-                </a>
-                <a href="/responsable/suivi" class="sidebar-link">
-                    <div class="sidebar-link-icon"><i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
-                    </div>
-                    <span>Suivi</span>
-                </a>
-            </nav>
+        <nav class="sidebar-nav">
+            <p class="sidebar-section-title">Menu Principal</p>
 
-            <div class="sidebar-footer">
-                <div class="sidebar-profile">
-                    <img src="https://ui-avatars.com/api/?name=Marie+Dupont&background=FBBF24&color=1E3A8A&bold=true"
-                        alt="User" class="sidebar-profile-avatar">
-                    <div class="sidebar-profile-info">
-                        <div class="sidebar-profile-name">Marie Dupont</div>
-                        <div class="sidebar-profile-role">Responsable</div>
+            <a href="/responsable/dashboard" class="sidebar-link">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="/responsable/formations" class="sidebar-link active">
+                <i data-lucide="book-open"></i>
+                <span>Formations</span>
+                <span class="sidebar-badge sidebar-badge-primary">
+                    {{ formations|length }}
+                </span>
+            </a>
+
+            <a href="/responsable/formateurs" class="sidebar-link">
+                <i data-lucide="users"></i>
+                <span>Formateurs</span>
+            </a>
+
+            <a href="/responsable/affectations" class="sidebar-link">
+                <i data-lucide="users-round"></i>
+                <span>Affectations</span>
+            </a>
+
+            <a href="/responsable/suivi" class="sidebar-link">
+                <i data-lucide="bar-chart-3"></i>
+                <span>Suivi</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+        <!-- NAVBAR -->
+        <header class="navbar">
+            <div class="navbar-content">
+                <div>
+                    <div class="navbar-title">Gestion des formations</div>
+                    <div class="navbar-subtitle">
+                        Créez et gérez les formations et leurs formateurs
                     </div>
                 </div>
-            </div>
-        </aside>
 
-        <main class="main-content">
-            <!-- Navbar -->
-            <header class="navbar">
-                <div class="navbar-content">
-                    <div class="navbar-left">
-                        <button onclick="toggleSidebar()" class="btn btn-icon btn-outline" id="menuBtn"
-                            style="display:none;">
-                            <i data-lucide="menu" style="width:20px;height:20px;"></i>
-                        </button>
+                <a href="/responsable/formations/add" class="btn btn-primary">
+                    <i data-lucide="plus"></i>
+                    Nouvelle formation
+                </a>
+            </div>
+        </header>
+
+        <!-- CONTENT -->
+        <div class="content-area">
+
+            <div class="grid grid-cols-1 gap-md">
+
+                {% for formation in formations %}
+                <div class="card formation-card p-md">
+                    <div class="flex items-center justify-between">
                         <div>
-                            <div class="navbar-title">Gestion des Formations</div>
-                            <div class="navbar-subtitle">Créez et gérez vos programmes de formation</div>
-                        </div>
-                    </div>
-                    <div class="navbar-right">
-                        <button onclick="openAddModal()" class="btn btn-primary">
-                            <i data-lucide="plus" style="width:18px;height:18px;"></i>
-                            <span>Nouvelle Formation</span>
-                        </button>
-                        <div class="navbar-user">
-                            <img src="https://ui-avatars.com/api/?name=Marie+Dupont&background=1E3A8A&color=fff"
-                                alt="User" class="navbar-avatar">
-                            <button onclick="logout()" class="btn btn-sm btn-outline">
-                                <i data-lucide="log-out" style="width:16px;height:16px;"></i>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            </header>
+                            <h3 class="text-lg font-semibold">
+                                {{ formation.title }}
+                            </h3>
 
-            <div class="content-area">
-                <!-- Search & Filters -->
-                <div class="card" style="padding:16px;margin-bottom:24px;">
-                    <div class="flex items-center gap-md" style="flex-wrap:wrap;">
-                        <div class="input-icon" style="flex:1;min-width:250px;">
-                            <i data-lucide="search" class="input-icon-left" style="width:20px;height:20px;"></i>
-                            <input type="text" id="searchInput" class="form-control"
-                                placeholder="Rechercher une formation..." onkeyup="filterFormations()">
+                            <p class="text-sm text-gray-500">
+                                {{ formation.description or "Aucune description" }}
+                            </p>
+
+                            <div class="flex gap-sm mt-sm">
+                                <span class="badge badge-primary">
+                                    {{ formation.niveaux|length }} niveaux
+                                </span>
+
+                                <span class="badge badge-outline">
+                                    {% if formation.formateur %}
+                                        Formateur : {{ formation.formateur.full_name or formation.formateur.username }}
+                                    {% else %}
+                                        Non assigné
+                                    {% endif %}
+                                </span>
+                            </div>
                         </div>
-                        <select id="statusFilter" class="form-control" style="width:auto;"
-                            onchange="filterFormations()">
-                            <option value="all">Tous les statuts</option>
-                            <option value="actif">Actif</option>
-                            <option value="inactif">Inactif</option>
-                        </select>
-                    </div>
-                </div>
 
-                <!-- Formations List -->
-                <div id="formationsList"></div>
-            </div>
-        </main>
-    </div>
+                        <a href="/responsable/formations/{{ formation.id }}"
+                           class="btn btn-outline btn-sm">
+                            Gérer
+                            <i data-lucide="arrow-right"></i>
+                        </a>
+                    </div>
+                </div>
+                {% else %}
+                <div class="card p-lg text-center">
+                    <p class="text-gray-500">
+                        Aucune formation disponible.
+                    </p>
+                </div>
+                {% endfor %}
 
-    <!-- Add/Edit Modal -->
-    <div id="formationModal" class="modal-backdrop">
-        <div class="modal" style="max-width:600px;">
-            <div class="modal-header">
-                <h3 id="modalTitle" class="modal-title">Nouvelle Formation</h3>
-                <button onclick="closeModal()" class="btn btn-icon btn-outline btn-sm">
-                    <i data-lucide="x" style="width:18px;height:18px;"></i>
-                </button>
             </div>
-            <div class="modal-body">
-                <input type="hidden" id="formationId">
-                <div class="form-group">
-                    <label class="form-label">Nom de la formation</label>
-                    <input type="text" id="formationName" class="form-control"
-                        placeholder="Ex: Développement Web Full Stack">
-                </div>
-                <div class="form-group">
-                    <label class="form-label">Description</label>
-                    <textarea id="formationDesc" class="form-control" rows="3"
-                        placeholder="Description de la formation..."></textarea>
-                </div>
-                <div class="grid grid-cols-2 gap-md">
-                    <div class="form-group">
-                        <label class="form-label">Date de création</label>
-                        <input type="date" id="formationDate" class="form-control">
-                    </div>
-                    <div class="form-group">
-                        <label class="form-label">Statut</label>
-                        <select id="formationStatus" class="form-control">
-                            <option value="actif">Actif</option>
-                            <option value="inactif">Inactif</option>
-                        </select>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button onclick="closeModal()" class="btn btn-outline">Annuler</button>
-                <button onclick="saveFormation()" class="btn btn-primary">
-                    <i data-lucide="save" style="width:16px;height:16px;"></i>
-                    Enregistrer
-                </button>
-            </div>
+
         </div>
-    </div>
+    </main>
+</div>
 
-    <!-- Delete Modal -->
-    <div id="deleteModal" class="modal-backdrop">
-        <div class="modal" style="max-width:420px;">
-            <div class="modal-body" style="text-align:center;padding:32px;">
-                <div
-                    style="width:64px;height:64px;border-radius:50%;background:#fee2e2;display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                    <i data-lucide="alert-triangle" style="width:32px;height:32px;color:#dc2626;"></i>
-                </div>
-                <h3 style="font-size:1.25rem;font-weight:600;margin-bottom:8px;">Confirmer la suppression</h3>
-                <p style="color:var(--gray-500);margin-bottom:24px;">Cette action est irréversible. Tous les niveaux et
-                    séances seront supprimés.</p>
-                <div class="flex gap-md" style="justify-content:center;">
-                    <button onclick="closeDeleteModal()" class="btn btn-outline">Annuler</button>
-                    <button onclick="confirmDelete()" class="btn btn-danger">
-                        <i data-lucide="trash-2" style="width:16px;height:16px;"></i>
-                        Supprimer
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
+<script src="/static/js/responsable.js"></script>
+<script>
+    lucide.createIcons();
+</script>
 
-    <script src="/static/js/responsable.js"></script>
 </body>
-
 </html>

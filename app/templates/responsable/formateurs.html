@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Formateurs - ASTBA</title>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+          rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/responsable.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+<div id="sidebarOverlay" class="sidebar-overlay" onclick="toggleSidebar()"></div>
+
+<div class="app-container">
+
+    <!-- SIDEBAR -->
+    <aside id="sidebar" class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                <div class="sidebar-logo-icon">A</div>
+                <div class="sidebar-logo-text">
+                    <h1>ASTBA</h1>
+                    <p>Responsable de formations</p>
+                </div>
+            </div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <p class="sidebar-section-title">Menu Principal</p>
+
+            <a href="/responsable/dashboard" class="sidebar-link">
+                <i data-lucide="layout-dashboard"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <a href="/responsable/formations" class="sidebar-link">
+                <i data-lucide="book-open"></i>
+                <span>Formations</span>
+            </a>
+
+            <a href="/responsable/formateurs" class="sidebar-link active">
+                <i data-lucide="users"></i>
+                <span>Formateurs</span>
+                <span class="sidebar-badge sidebar-badge-primary">
+                    {{ formateurs|length }}
+                </span>
+            </a>
+
+            <a href="/responsable/affectations" class="sidebar-link">
+                <i data-lucide="users-round"></i>
+                <span>Affectations</span>
+            </a>
+
+            <a href="/responsable/suivi" class="sidebar-link">
+                <i data-lucide="bar-chart-3"></i>
+                <span>Suivi</span>
+            </a>
+        </nav>
+    </aside>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+        <!-- NAVBAR -->
+        <header class="navbar">
+            <div class="navbar-content">
+                <div>
+                    <div class="navbar-title">Gestion des formateurs</div>
+                    <div class="navbar-subtitle">
+                        Consultez et gérez les formateurs
+                    </div>
+                </div>
+
+                <a href="/responsable/formateurs/add" class="btn btn-primary">
+                    <i data-lucide="plus"></i>
+                    Ajouter un formateur
+                </a>
+            </div>
+        </header>
+
+        <!-- CONTENT -->
+        <div class="content-area">
+
+            <div class="card">
+                <div class="table-container">
+                    <table class="table">
+                        <thead>
+                        <tr>
+                            <th>Nom</th>
+                            <th>Email</th>
+                            <th>Rôle</th>
+                            <th>Statut</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                        </thead>
+
+                        <tbody>
+                        {% for formateur in formateurs %}
+                        <tr>
+                            <td>
+                                <div class="flex items-center gap-md">
+                                    <div style="
+                                        width:40px;
+                                        height:40px;
+                                        border-radius:50%;
+                                        background:#1E3A8A;
+                                        color:white;
+                                        display:flex;
+                                        align-items:center;
+                                        justify-content:center;
+                                        font-weight:700;">
+                                        {{ (formateur.full_name or formateur.username)[0] | upper }}
+                                    </div>
+
+                                    <div style="font-weight:500;">
+                                        {{ formateur.full_name or formateur.username }}
+                                    </div>
+                                </div>
+                            </td>
+
+                            <td>{{ formateur.email }}</td>
+
+                            <td>Formateur</td>
+
+                            <td>
+                                {% if formateur.is_active %}
+                                    <span class="badge badge-accent">Actif</span>
+                                {% else %}
+                                    <span class="badge badge-outline">Inactif</span>
+                                {% endif %}
+                            </td>
+
+                            <td class="text-right">
+                                <a href="/responsable/formateurs/{{ formateur.id }}"
+                                   class="btn btn-icon btn-outline btn-sm">
+                                    <i data-lucide="eye"></i>
+                                </a>
+                            </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="5" class="text-center p-md text-gray-500">
+                                Aucun formateur trouvé.
+                            </td>
+                        </tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </main>
+</div>
+
+<script src="/static/js/responsable.js"></script>
+<script>
+    lucide.createIcons();
+</script>
+
+</body>
+</html>

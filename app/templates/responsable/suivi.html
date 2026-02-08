@@ -7,7 +7,7 @@
     <title>Suivi des Élèves - ASTBA</title>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
         rel="stylesheet">
-    <link rel="stylesheet" href="/static/css/style.css">
+    <link rel="stylesheet" href="/static/css/responsable.css">
     <script src="https://unpkg.com/lucide@latest"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
@@ -23,7 +23,7 @@
                     <div class="sidebar-logo-icon">A</div>
                     <div class="sidebar-logo-text">
                         <h1>ASTBA</h1>
-                        <p>Gestion de Formation</p>
+                        <p>Responsable de formations</p>
                     </div>
                 </div>
             </div>
@@ -39,11 +39,20 @@
                     <div class="sidebar-link-icon"><i data-lucide="book-open" style="width:20px;height:20px;"></i></div>
                     <span>Formations</span>
                 </a>
+
+
+                <a href="/responsable/formateurs" class="sidebar-link">
+                    <div class="sidebar-link-icon">
+                        <i data-lucide="users" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Formateurs</span>
+                </a>
                 <a href="/responsable/affectations" class="sidebar-link">
                     <div class="sidebar-link-icon"><i data-lucide="users-round" style="width:20px;height:20px;"></i>
                     </div>
                     <span>Affectations</span>
                 </a>
+
                 <a href="/responsable/suivi" class="sidebar-link active">
                     <div class="sidebar-link-icon"><i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
                     </div>
@@ -246,7 +255,62 @@
                                     <th class="text-right">Actions</th>
                                 </tr>
                             </thead>
-                            <tbody id="studentsTableBody"></tbody>
+                            <tbody id="studentsTableBody">
+                                {% for eleve in eleves %}
+                                <tr>
+                                    <td>
+                                        <div class="flex items-center gap-md">
+                                            <div
+                                                style="width:40px;height:40px;border-radius:50%;background:#10B981;color:white;display:flex;align-items:center;justify-content:center;font-weight:bold;">
+                                                {{ (eleve.user.username if eleve.user else '?') | first | upper }}
+                                            </div>
+                                            <div>
+                                                <div style="font-weight:500;color:var(--gray-900);">
+                                                    {{ eleve.user.full_name or eleve.user.username if eleve.user else
+                                                    'Inconnu' }}
+                                                </div>
+                                                <div style="font-size:0.875rem;color:var(--gray-500);">{{
+                                                    eleve.matricule }}</div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>
+                                        {% if eleve.niveau and eleve.niveau.formation %}
+                                        {{ eleve.niveau.formation.title }}
+                                        {% else %}
+                                        <span class="text-gray-400">Aucune</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if eleve.niveau %}
+                                        <span class="badge badge-primary">{{ eleve.niveau.name }}</span>
+                                        {% else %}
+                                        -
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="flex items-center gap-sm">
+                                            <div class="w-full bg-gray-200 rounded-full h-1.5 dark:bg-gray-700"
+                                                style="width:60px;">
+                                                <div class="bg-blue-600 h-1.5 rounded-full" style="width: 45%"></div>
+                                            </div>
+                                            <span class="text-xs text-gray-500">45%</span>
+                                        </div>
+                                    </td>
+                                    <td><span class="badge badge-success">En cours</span></td>
+                                    <td><span class="badge badge-outline">Actif</span></td>
+                                    <td class="text-right">
+                                        <button class="btn btn-icon btn-outline btn-sm">
+                                            <i data-lucide="eye" style="width:16px;height:16px;"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% else %}
+                                <tr>
+                                    <td colspan="7" class="text-center p-md text-gray-500">Aucun élève inscrit.</td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
                         </table>
                     </div>
                 </div>

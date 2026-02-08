@@ -1,21 +1,1091 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Certificats - ASTAB</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>ASTBA Admin - Gestion des Certificats</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background-color: #FACC15;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .admin-badge {
+            display: inline-block;
+            background-color: #FACC15;
+            color: #1E3A8A;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            margin: 0 1.5rem 1rem;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: #FACC15;
+            border-right: 4px solid #FACC15;
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            padding: 2rem;
+            width: calc(100% - 250px);
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #1E3A8A;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
+
+        /* Filter Bar */
+        .filter-bar {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .filter-label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        .filter-select {
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: white;
+        }
+
+        .filter-select:focus {
+            outline: none;
+            border-color: #1E3A8A;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        /* Stats Cards */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .stat-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .stat-icon.blue {
+            background-color: rgba(30, 58, 138, 0.1);
+            color: #1E3A8A;
+        }
+
+        .stat-icon.yellow {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: #FACC15;
+        }
+
+        .stat-icon.green {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .stat-content h3 {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 700;
+            color: #1E3A8A;
+        }
+
+        /* Main Grid */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+        }
+
+        /* Student List Card */
+        .students-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .card-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .students-list {
+            max-height: 600px;
+            overflow-y: auto;
+        }
+
+        .student-item {
+            padding: 1.25rem 1.5rem;
+            border-bottom: 1px solid #f3f4f6;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: all 0.2s ease;
+            cursor: pointer;
+        }
+
+        .student-item:hover {
+            background-color: #f9fafb;
+        }
+
+        .student-item.selected {
+            background-color: rgba(30, 58, 138, 0.05);
+            border-left: 4px solid #1E3A8A;
+        }
+
+        .student-info {
+            flex: 1;
+        }
+
+        .student-name {
+            font-weight: 600;
+            color: #1E3A8A;
+            margin-bottom: 0.25rem;
+        }
+
+        .student-details {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            color: #6b7280;
+            flex-wrap: wrap;
+        }
+
+        .detail-item {
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .completion-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        /* Preview Card */
+        .preview-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preview-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .preview-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: #1E3A8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1e40af;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(30, 58, 138, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        .btn-warning {
+            background-color: #FACC15;
+            color: #1E3A8A;
+        }
+
+        .btn-warning:hover {
+            background-color: #fbbf24;
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        /* Certificate Preview */
+        .certificate-preview {
+            padding: 2rem;
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #f9fafb 0%, #ffffff 100%);
+        }
+
+        .certificate {
+            width: 100%;
+            max-width: 600px;
+            aspect-ratio: 1.414;
+            background: white;
+            border: 8px solid #1E3A8A;
+            border-radius: 8px;
+            padding: 3rem 2.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .certificate::before {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            right: 20px;
+            bottom: 20px;
+            border: 2px solid #FACC15;
+            pointer-events: none;
+        }
+
+        .certificate-header {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .certificate-logo {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .certificate-title {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: #1E3A8A;
+            margin-bottom: 0.5rem;
+            letter-spacing: 2px;
+        }
+
+        .certificate-subtitle {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 2rem;
+        }
+
+        .certificate-body {
+            text-align: center;
+            position: relative;
+            z-index: 1;
+        }
+
+        .certificate-text {
+            font-size: 1.1rem;
+            color: #374151;
+            margin-bottom: 2rem;
+            line-height: 1.6;
+        }
+
+        .certificate-recipient {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1E3A8A;
+            margin: 1.5rem 0;
+            border-bottom: 2px solid #FACC15;
+            display: inline-block;
+            padding-bottom: 0.5rem;
+        }
+
+        .certificate-training {
+            font-size: 1.3rem;
+            font-weight: 600;
+            color: #1E3A8A;
+            margin: 1rem 0;
+        }
+
+        .certificate-level {
+            font-size: 1rem;
+            color: #6b7280;
+            margin-bottom: 1.5rem;
+        }
+
+        .certificate-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            position: relative;
+            z-index: 1;
+        }
+
+        .certificate-date {
+            text-align: left;
+        }
+
+        .certificate-signature {
+            text-align: right;
+        }
+
+        .footer-label {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+
+        .footer-value {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .signature-line {
+            width: 150px;
+            height: 2px;
+            background-color: #1E3A8A;
+            margin-bottom: 0.5rem;
+        }
+
+        /* Decorative Elements */
+        .certificate-decoration {
+            position: absolute;
+            opacity: 0.03;
+            font-size: 15rem;
+            color: #1E3A8A;
+            z-index: 0;
+        }
+
+        .decoration-left {
+            top: -50px;
+            left: -50px;
+        }
+
+        .decoration-right {
+            bottom: -50px;
+            right: -50px;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+        }
+
+        .empty-state-icon {
+            font-size: 5rem;
+            margin-bottom: 1rem;
+            opacity: 0.2;
+        }
+
+        .empty-state h3 {
+            color: #1E3A8A;
+            margin-bottom: 0.5rem;
+            font-size: 1.25rem;
+        }
+
+        .empty-state p {
+            color: #6b7280;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 200;
+            background-color: #1E3A8A;
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1200px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .certificate {
+                max-width: 500px;
+            }
+
+            .certificate-title {
+                font-size: 2rem;
+            }
+
+            .certificate-recipient {
+                font-size: 1.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                margin-top: 3rem;
+            }
+
+            .filter-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-group {
+                min-width: 100%;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .certificate {
+                max-width: 100%;
+                padding: 2rem 1.5rem;
+            }
+
+            .certificate-title {
+                font-size: 1.5rem;
+            }
+
+            .certificate-recipient {
+                font-size: 1.25rem;
+            }
+
+            .certificate-training {
+                font-size: 1.1rem;
+            }
+
+            .certificate-footer {
+                flex-direction: column;
+                gap: 1.5rem;
+                align-items: center;
+            }
+
+            .certificate-date,
+            .certificate-signature {
+                text-align: center;
+            }
+
+            .preview-actions {
+                flex-direction: column;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .certificate {
+                padding: 1.5rem 1rem;
+            }
+
+            .certificate-logo {
+                font-size: 2rem;
+            }
+
+            .certificate-title {
+                font-size: 1.25rem;
+            }
+
+            .certificate-text {
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            .sidebar,
+            .menu-toggle,
+            .header,
+            .filter-bar,
+            .stats-grid,
+            .students-card,
+            .preview-header {
+                display: none !important;
+            }
+
+            .main-content {
+                margin: 0;
+                padding: 0;
+                width: 100%;
+            }
+
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .preview-card {
+                box-shadow: none;
+            }
+
+            .certificate-preview {
+                padding: 0;
+            }
+
+            .certificate {
+                max-width: 100%;
+                page-break-inside: avoid;
+            }
+        }
+    </style>
 </head>
 <body>
-    <div class="certificats-container">
-        <h1>Gestion des Certificats</h1>
-        <div class="certificats-form">
-            <!-- TODO: Add certificats management form -->
-        </div>
-        <div class="certificats-list">
-            <!-- TODO: Add certificats list -->
-        </div>
+    <div class="container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" onclick="toggleSidebar()">
+            ☰
+        </button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <div class="logo-icon">🎓</div>
+                <span>ASTBA Admin</span>
+            </div>
+            <div class="admin-badge">Administrateur</div>
+            <nav>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span>Élèves</span>
+                </div>
+                <div class="nav-item active">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path>
+                    </svg>
+                    <span>Certificats</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span>Historique</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Gestion des Certificats</h1>
+                <p>Générez et gérez les certificats de formation</p>
+            </div>
+
+            <!-- Stats Cards -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">🎓</div>
+                    <div class="stat-content">
+                        <h3>Certificats Disponibles</h3>
+                        <div class="stat-value" id="availableCerts">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div class="stat-content">
+                        <h3>Certificats Générés</h3>
+                        <div class="stat-value" id="generatedCerts">0</div>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon yellow">📄</div>
+                    <div class="stat-content">
+                        <h3>Ce Mois</h3>
+                        <div class="stat-value" id="monthCerts">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="filter-bar">
+                <div class="filter-group">
+                    <label class="filter-label">Formation</label>
+                    <select class="filter-select" id="trainingFilter" onchange="filterStudents()">
+                        <option value="">Toutes les formations</option>
+                        <option value="Développement Web">Développement Web</option>
+                        <option value="Design Graphique">Design Graphique</option>
+                        <option value="Marketing Digital">Marketing Digital</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Niveau</label>
+                    <select class="filter-select" id="levelFilter" onchange="filterStudents()">
+                        <option value="">Tous les niveaux</option>
+                        <option value="Débutant">Débutant</option>
+                        <option value="Intermédiaire">Intermédiaire</option>
+                        <option value="Avancé">Avancé</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label class="filter-label">Période</label>
+                    <select class="filter-select" id="dateFilter" onchange="filterStudents()">
+                        <option value="">Toutes les dates</option>
+                        <option value="thisMonth">Ce mois</option>
+                        <option value="lastMonth">Mois dernier</option>
+                        <option value="thisYear">Cette année</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Main Grid -->
+            <div class="main-grid">
+                <!-- Students List -->
+                <div class="students-card">
+                    <div class="card-header">
+                        <h2 class="card-title">Élèves Éligibles</h2>
+                    </div>
+                    <div class="students-list" id="studentsList">
+                        <!-- Students will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Certificate Preview -->
+                <div class="preview-card">
+                    <div class="preview-header">
+                        <h2 class="card-title">Aperçu du Certificat</h2>
+                        <div class="preview-actions">
+                            <button class="btn btn-secondary" id="printBtn" onclick="printCertificate()" disabled>
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 17h2a2 2 0 002-2v-4a2 2 0 00-2-2H5a2 2 0 00-2 2v4a2 2 0 002 2h2m2 4h6a2 2 0 002-2v-4a2 2 0 00-2-2H9a2 2 0 00-2 2v4a2 2 0 002 2zm8-12V5a2 2 0 00-2-2H9a2 2 0 00-2 2v4h10z"></path>
+                                </svg>
+                                Imprimer
+                            </button>
+                            <button class="btn btn-primary" id="generateBtn" onclick="generatePDF()" disabled>
+                                <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Générer PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div class="certificate-preview" id="certificatePreview">
+                        <div class="empty-state">
+                            <div class="empty-state-icon">🎓</div>
+                            <h3>Sélectionnez un Élève</h3>
+                            <p>Choisissez un élève dans la liste pour afficher l'aperçu du certificat</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
-    <script src="/static/js/admin.js"></script>
+
+    <script>
+        let students = [
+            { id: 1, name: "Sophie Martin", training: "Développement Web", level: "Avancé", completionDate: "2026-01-15", generated: false },
+            { id: 2, name: "Lucas Dubois", training: "Design Graphique", level: "Intermédiaire", completionDate: "2026-01-20", generated: false },
+            { id: 3, name: "Emma Bernard", training: "Développement Web", level: "Avancé", completionDate: "2026-02-01", generated: false },
+            { id: 4, name: "Thomas Petit", training: "Marketing Digital", level: "Débutant", completionDate: "2025-12-10", generated: true },
+            { id: 5, name: "Marie Leroy", training: "Design Graphique", level: "Avancé", completionDate: "2026-01-25", generated: false },
+            { id: 6, name: "Alexandre Roux", training: "Développement Web", level: "Intermédiaire", completionDate: "2026-02-05", generated: false },
+            { id: 7, name: "Julie Moreau", training: "Marketing Digital", level: "Avancé", completionDate: "2025-11-30", generated: true },
+            { id: 8, name: "Pierre Laurent", training: "Développement Web", level: "Avancé", completionDate: "2026-01-18", generated: false },
+        ];
+
+        let selectedStudent = null;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        function updateStats() {
+            const available = students.filter(s => !s.generated).length;
+            const generated = students.filter(s => s.generated).length;
+            const thisMonth = students.filter(s => {
+                const date = new Date(s.completionDate);
+                const now = new Date();
+                return date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+            }).length;
+
+            document.getElementById('availableCerts').textContent = available;
+            document.getElementById('generatedCerts').textContent = generated;
+            document.getElementById('monthCerts').textContent = thisMonth;
+        }
+
+        function filterStudents() {
+            const trainingFilter = document.getElementById('trainingFilter').value;
+            const levelFilter = document.getElementById('levelFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+
+            const filtered = students.filter(student => {
+                const matchesTraining = !trainingFilter || student.training === trainingFilter;
+                const matchesLevel = !levelFilter || student.level === levelFilter;
+                
+                let matchesDate = true;
+                if (dateFilter) {
+                    const date = new Date(student.completionDate);
+                    const now = new Date();
+                    
+                    if (dateFilter === 'thisMonth') {
+                        matchesDate = date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                    } else if (dateFilter === 'lastMonth') {
+                        const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        matchesDate = date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear();
+                    } else if (dateFilter === 'thisYear') {
+                        matchesDate = date.getFullYear() === now.getFullYear();
+                    }
+                }
+
+                return matchesTraining && matchesLevel && matchesDate;
+            });
+
+            renderStudentsList(filtered);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('fr-FR', { day: '2-digit', month: 'long', year: 'numeric' });
+        }
+
+        function renderStudentsList(studentsToRender = students) {
+            const list = document.getElementById('studentsList');
+            
+            if (studentsToRender.length === 0) {
+                list.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">🔍</div>
+                        <h3>Aucun Élève Trouvé</h3>
+                        <p>Modifiez les filtres pour voir plus de résultats</p>
+                    </div>
+                `;
+                return;
+            }
+
+            list.innerHTML = studentsToRender.map(student => `
+                <div class="student-item ${selectedStudent?.id === student.id ? 'selected' : ''}" 
+                     onclick="selectStudent(${student.id})">
+                    <div class="student-info">
+                        <div class="student-name">${student.name}</div>
+                        <div class="student-details">
+                            <div class="detail-item">
+                                <span>📚</span>
+                                <span>${student.training}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span>🎯</span>
+                                <span>${student.level}</span>
+                            </div>
+                            <div class="detail-item">
+                                <span>📅</span>
+                                <span>${formatDate(student.completionDate)}</span>
+                            </div>
+                        </div>
+                    </div>
+                    ${student.generated ? '<span class="completion-badge">✓ Généré</span>' : ''}
+                </div>
+            `).join('');
+        }
+
+        function selectStudent(id) {
+            selectedStudent = students.find(s => s.id === id);
+            renderStudentsList(getCurrentFilteredStudents());
+            showCertificatePreview();
+            
+            // Enable buttons
+            document.getElementById('printBtn').disabled = false;
+            document.getElementById('generateBtn').disabled = false;
+        }
+
+        function getCurrentFilteredStudents() {
+            const trainingFilter = document.getElementById('trainingFilter').value;
+            const levelFilter = document.getElementById('levelFilter').value;
+            const dateFilter = document.getElementById('dateFilter').value;
+
+            return students.filter(student => {
+                const matchesTraining = !trainingFilter || student.training === trainingFilter;
+                const matchesLevel = !levelFilter || student.level === levelFilter;
+                
+                let matchesDate = true;
+                if (dateFilter) {
+                    const date = new Date(student.completionDate);
+                    const now = new Date();
+                    
+                    if (dateFilter === 'thisMonth') {
+                        matchesDate = date.getMonth() === now.getMonth() && date.getFullYear() === now.getFullYear();
+                    } else if (dateFilter === 'lastMonth') {
+                        const lastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+                        matchesDate = date.getMonth() === lastMonth.getMonth() && date.getFullYear() === lastMonth.getFullYear();
+                    } else if (dateFilter === 'thisYear') {
+                        matchesDate = date.getFullYear() === now.getFullYear();
+                    }
+                }
+
+                return matchesTraining && matchesLevel && matchesDate;
+            });
+        }
+
+        function showCertificatePreview() {
+            if (!selectedStudent) return;
+
+            const preview = document.getElementById('certificatePreview');
+            preview.innerHTML = `
+                <div class="certificate" id="certificate">
+                    <div class="certificate-decoration decoration-left">🎓</div>
+                    <div class="certificate-decoration decoration-right">📜</div>
+                    
+                    <div class="certificate-header">
+                        <div class="certificate-logo">🎓</div>
+                        <div class="certificate-title">CERTIFICAT</div>
+                        <div class="certificate-subtitle">de Réussite</div>
+                    </div>
+
+                    <div class="certificate-body">
+                        <p class="certificate-text">
+                            Ce certificat est décerné à
+                        </p>
+                        <div class="certificate-recipient">${selectedStudent.name}</div>
+                        <p class="certificate-text">
+                            Pour avoir complété avec succès la formation
+                        </p>
+                        <div class="certificate-training">${selectedStudent.training}</div>
+                        <div class="certificate-level">Niveau ${selectedStudent.level}</div>
+                        <p class="certificate-text">
+                            Démontrant une maîtrise exceptionnelle des compétences<br>
+                            et connaissances requises pour ce programme
+                        </p>
+                    </div>
+
+                    <div class="certificate-footer">
+                        <div class="certificate-date">
+                            <div class="footer-label">Date de Complétion</div>
+                            <div class="footer-value">${formatDate(selectedStudent.completionDate)}</div>
+                        </div>
+                        <div class="certificate-signature">
+                            <div class="signature-line"></div>
+                            <div class="footer-label">Signature du Directeur</div>
+                            <div class="footer-value">ASTBA</div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function printCertificate() {
+            if (!selectedStudent) return;
+            window.print();
+        }
+
+        function generatePDF() {
+            if (!selectedStudent) return;
+
+            // Simulate PDF generation
+            alert(`Génération du certificat PDF pour ${selectedStudent.name}...\n\nLe certificat sera téléchargé dans quelques instants.`);
+            
+            // Mark as generated
+            selectedStudent.generated = true;
+            
+            // Update UI
+            updateStats();
+            filterStudents();
+            
+            // Show success message
+            setTimeout(() => {
+                alert(`✓ Certificat généré avec succès!\n\nFichier: Certificat_${selectedStudent.name.replace(' ', '_')}.pdf`);
+            }, 500);
+        }
+
+        // Close sidebar on mobile when clicking outside
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.querySelector('.menu-toggle');
+            
+            if (window.innerWidth <= 768 && 
+                sidebar.classList.contains('active') && 
+                !sidebar.contains(event.target) && 
+                !menuToggle.contains(event.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        // Initialize
+        updateStats();
+        renderStudentsList();
+    </script>
 </body>
 </html>

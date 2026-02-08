@@ -1,18 +1,1233 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Formations - ASTAB</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>ASTBA - Gestion des Formations</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: #FACC15;
+            border-right: 4px solid #FACC15;
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            padding: 2rem;
+            width: calc(100% - 250px);
+        }
+
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header h1 {
+            color: #1E3A8A;
+            font-size: 2rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .header p {
+            color: #6b7280;
+        }
+
+        .header-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        /* Buttons */
+        .btn {
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.95rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background-color: #1E3A8A;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background-color: #1e40af;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px rgba(30, 58, 138, 0.3);
+        }
+
+        .btn-secondary {
+            background-color: #e5e7eb;
+            color: #374151;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-secondary:hover {
+            background-color: #d1d5db;
+        }
+
+        .btn-warning {
+            background-color: #FACC15;
+            color: #1E3A8A;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-warning:hover {
+            background-color: #fbbf24;
+        }
+
+        .btn-danger {
+            background-color: #ef4444;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-danger:hover {
+            background-color: #dc2626;
+        }
+
+        .btn-success {
+            background-color: #10b981;
+            color: white;
+            padding: 0.5rem 1rem;
+            font-size: 0.875rem;
+        }
+
+        .btn-success:hover {
+            background-color: #059669;
+        }
+
+        .btn-sm {
+            padding: 0.4rem 0.8rem;
+            font-size: 0.8rem;
+        }
+
+        /* Training Cards */
+        .trainings-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .training-card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .training-card:hover {
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            transform: translateY(-2px);
+        }
+
+        .training-header {
+            padding: 1.5rem;
+            background: linear-gradient(135deg, #1E3A8A 0%, #2563eb 100%);
+            color: white;
+        }
+
+        .training-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .training-meta {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+            opacity: 0.9;
+            flex-wrap: wrap;
+        }
+
+        .training-body {
+            padding: 1.5rem;
+        }
+
+        .training-description {
+            color: #6b7280;
+            margin-bottom: 1rem;
+            line-height: 1.5;
+        }
+
+        .training-stats {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border-radius: 8px;
+        }
+
+        .stat-item {
+            flex: 1;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+
+        .training-actions {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            justify-content: flex-end;
+        }
+
+        /* Levels Section */
+        .levels-section {
+            margin-top: 1rem;
+        }
+
+        .level-item {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            margin-bottom: 0.75rem;
+            overflow: hidden;
+            background: white;
+        }
+
+        .level-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 1.25rem;
+            cursor: pointer;
+            background-color: #f9fafb;
+            transition: all 0.3s ease;
+        }
+
+        .level-header:hover {
+            background-color: #f3f4f6;
+        }
+
+        .level-info {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex: 1;
+        }
+
+        .level-name {
+            font-weight: 600;
+            color: #1E3A8A;
+            font-size: 1rem;
+        }
+
+        .level-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .badge-beginner {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge-intermediate {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge-advanced {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .level-progress {
+            font-size: 0.875rem;
+            color: #6b7280;
+        }
+
+        .level-controls {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+
+        .expand-icon {
+            width: 20px;
+            height: 20px;
+            transition: transform 0.3s ease;
+        }
+
+        .expand-icon.expanded {
+            transform: rotate(180deg);
+        }
+
+        .level-content {
+            max-height: 0;
+            overflow: hidden;
+            transition: max-height 0.3s ease;
+        }
+
+        .level-content.expanded {
+            max-height: 2000px;
+        }
+
+        .level-body {
+            padding: 1rem 1.25rem;
+            background-color: #ffffff;
+        }
+
+        /* Sessions Grid */
+        .sessions-grid {
+            display: grid;
+            gap: 0.75rem;
+            margin-bottom: 1rem;
+        }
+
+        .session-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.875rem;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+            background-color: #fafafa;
+        }
+
+        .session-item:hover {
+            border-color: #1E3A8A;
+            background-color: #f9fafb;
+        }
+
+        .session-item.completed {
+            border-left: 4px solid #10b981;
+            background-color: #f0fdf4;
+        }
+
+        .session-item.pending {
+            border-left: 4px solid #FACC15;
+        }
+
+        .session-info {
+            flex: 1;
+        }
+
+        .session-number {
+            font-weight: 600;
+            color: #1E3A8A;
+            font-size: 0.9rem;
+        }
+
+        .session-title {
+            color: #374151;
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+
+        .session-status {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-completed {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+
+        .status-pending {
+            background-color: #fef3c7;
+            color: #92400e;
+        }
+
+        .session-actions {
+            display: flex;
+            gap: 0.25rem;
+        }
+
+        .add-session-btn {
+            width: 100%;
+            margin-top: 0.5rem;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            color: #1E3A8A;
+            font-weight: 600;
+        }
+
+        .close-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            color: #6b7280;
+            padding: 0;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .close-btn:hover {
+            background-color: #f3f4f6;
+        }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #374151;
+            font-weight: 500;
+            font-size: 0.95rem;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #1E3A8A;
+            box-shadow: 0 0 0 3px rgba(30, 58, 138, 0.1);
+        }
+
+        textarea.form-control {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        select.form-control {
+            cursor: pointer;
+        }
+
+        .modal-footer {
+            padding: 1.5rem;
+            border-top: 1px solid #e5e7eb;
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 200;
+            background-color: #1E3A8A;
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            color: #1E3A8A;
+            margin-bottom: 0.5rem;
+        }
+
+        .empty-state p {
+            color: #6b7280;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform 0.3s ease;
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                margin-top: 3rem;
+            }
+
+            .trainings-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .training-stats {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .modal-content {
+                width: 95%;
+            }
+
+            .level-controls {
+                flex-wrap: wrap;
+            }
+
+            .session-item {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.75rem;
+            }
+
+            .session-actions {
+                width: 100%;
+                justify-content: flex-end;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .btn {
+                padding: 0.6rem 1rem;
+                font-size: 0.875rem;
+            }
+
+            .training-meta {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+        }
+    </style>
 </head>
+
 <body>
-    <div class="formations-container">
-        <h1>Mes Formations</h1>
-        <div class="formations-list">
-            <!-- TODO: Add formations list -->
+    <div class="container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" onclick="toggleSidebar()">
+            ☰
+        </button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">ASTBA</div>
+            <nav>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6">
+                        </path>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item active">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253">
+                        </path>
+                    </svg>
+                    <span>Formations</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4">
+                        </path>
+                    </svg>
+                    <span>Présences</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z">
+                        </path>
+                    </svg>
+                    <span>Élèves</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <div class="header">
+                <h1>Gestion des Formations</h1>
+                <p>Organisez vos formations, niveaux et sessions</p>
+            </div>
+
+            <div class="header-actions">
+                <h2 style="color: #1E3A8A; font-size: 1.25rem;">Mes Formations</h2>
+                <button class="btn btn-primary" onclick="openTrainingModal()">
+                    <svg width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    Nouvelle Formation
+                </button>
+            </div>
+
+            <!-- Trainings Grid -->
+            <div class="trainings-grid" id="trainingsGrid">
+                <!-- Training cards will be inserted here -->
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal for Training -->
+    <div class="modal" id="trainingModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="trainingModalTitle">Nouvelle Formation</h3>
+                <button class="close-btn" onclick="closeModal('trainingModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="trainingForm">
+                    <div class="form-group">
+                        <label class="form-label" for="trainingName">Nom de la Formation *</label>
+                        <input type="text" class="form-control" id="trainingName" placeholder="Ex: Développement Web"
+                            required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="trainingDescription">Description</label>
+                        <textarea class="form-control" id="trainingDescription"
+                            placeholder="Description de la formation..."></textarea>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="trainingDuration">Durée (heures)</label>
+                        <input type="number" class="form-control" id="trainingDuration" placeholder="120">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('trainingModal')">Annuler</button>
+                <button class="btn btn-primary" onclick="saveTraining()">Enregistrer</button>
+            </div>
         </div>
     </div>
-    <script src="/static/js/formateur.js"></script>
+
+    <!-- Modal for Level -->
+    <div class="modal" id="levelModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="levelModalTitle">Nouveau Niveau</h3>
+                <button class="close-btn" onclick="closeModal('levelModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="levelForm">
+                    <div class="form-group">
+                        <label class="form-label" for="levelName">Nom du Niveau *</label>
+                        <select class="form-control" id="levelName" required>
+                            <option value="">Sélectionnez un niveau</option>
+                            <option value="Débutant">Débutant</option>
+                            <option value="Intermédiaire">Intermédiaire</option>
+                            <option value="Avancé">Avancé</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="levelDescription">Description</label>
+                        <textarea class="form-control" id="levelDescription"
+                            placeholder="Description du niveau..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('levelModal')">Annuler</button>
+                <button class="btn btn-primary" onclick="saveLevel()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Session -->
+    <div class="modal" id="sessionModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title" id="sessionModalTitle">Nouvelle Session</h3>
+                <button class="close-btn" onclick="closeModal('sessionModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="sessionForm">
+                    <div class="form-group">
+                        <label class="form-label" for="sessionTitle">Titre de la Session *</label>
+                        <input type="text" class="form-control" id="sessionTitle"
+                            placeholder="Ex: Introduction aux bases" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sessionStatus">Statut *</label>
+                        <select class="form-control" id="sessionStatus" required>
+                            <option value="pending">En attente</option>
+                            <option value="completed">Terminée</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="sessionDescription">Description</label>
+                        <textarea class="form-control" id="sessionDescription"
+                            placeholder="Description de la session..."></textarea>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('sessionModal')">Annuler</button>
+                <button class="btn btn-primary" onclick="saveSession()">Enregistrer</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let trainings = [
+            {
+                id: 1,
+                name: "Développement Web",
+                description: "Formation complète en développement web moderne",
+                duration: 120,
+                levels: [
+                    {
+                        id: 1,
+                        name: "Débutant",
+                        description: "Introduction aux bases du web",
+                        sessions: [
+                            { id: 1, title: "Introduction HTML/CSS", status: "completed" },
+                            { id: 2, title: "CSS Avancé et Flexbox", status: "completed" },
+                            { id: 3, title: "Introduction JavaScript", status: "completed" },
+                            { id: 4, title: "DOM et Événements", status: "pending" },
+                            { id: 5, title: "Projet pratique", status: "pending" },
+                            { id: 6, title: "Évaluation niveau 1", status: "pending" }
+                        ]
+                    },
+                    {
+                        id: 2,
+                        name: "Intermédiaire",
+                        description: "Concepts avancés et frameworks",
+                        sessions: [
+                            { id: 1, title: "ES6+ et JavaScript moderne", status: "pending" },
+                            { id: 2, title: "Introduction React", status: "pending" },
+                            { id: 3, title: "Components et Props", status: "pending" },
+                            { id: 4, title: "State et Hooks", status: "pending" },
+                            { id: 5, title: "API et Fetch", status: "pending" },
+                            { id: 6, title: "Projet React", status: "pending" }
+                        ]
+                    }
+                ]
+            },
+            {
+                id: 2,
+                name: "Design Graphique",
+                description: "Maîtrisez les outils de design professionnel",
+                duration: 80,
+                levels: [
+                    {
+                        id: 1,
+                        name: "Débutant",
+                        description: "Fondamentaux du design",
+                        sessions: [
+                            { id: 1, title: "Principes de design", status: "completed" },
+                            { id: 2, title: "Théorie des couleurs", status: "completed" },
+                            { id: 3, title: "Typographie", status: "completed" },
+                            { id: 4, title: "Adobe Photoshop basics", status: "completed" },
+                            { id: 5, title: "Illustrator introduction", status: "pending" },
+                            { id: 6, title: "Premier projet", status: "pending" }
+                        ]
+                    }
+                ]
+            }
+        ];
+
+        let currentTrainingIndex = -1;
+        let currentLevelIndex = -1;
+        let currentSessionIndex = -1;
+        let currentTrainingId = null;
+
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        function renderTrainings() {
+            const grid = document.getElementById('trainingsGrid');
+
+            if (trainings.length === 0) {
+                grid.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📚</div>
+                        <h3>Aucune formation</h3>
+                        <p>Commencez par créer votre première formation</p>
+                        <button class="btn btn-primary" onclick="openTrainingModal()">Créer une Formation</button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = trainings.map((training, trainingIndex) => {
+                const totalSessions = training.levels.reduce((sum, level) => sum + level.sessions.length, 0);
+                const completedSessions = training.levels.reduce((sum, level) =>
+                    sum + level.sessions.filter(s => s.status === 'completed').length, 0);
+                const completionRate = totalSessions > 0 ? Math.round((completedSessions / totalSessions) * 100) : 0;
+
+                return `
+                    <div class="training-card">
+                        <div class="training-header">
+                            <div class="training-title">${training.name}</div>
+                            <div class="training-meta">
+                                <span>⏱️ ${training.duration}h</span>
+                                <span>📊 ${training.levels.length} niveaux</span>
+                            </div>
+                        </div>
+                        <div class="training-body">
+                            <p class="training-description">${training.description || 'Aucune description'}</p>
+                            <div class="training-stats">
+                                <div class="stat-item">
+                                    <div class="stat-value">${training.levels.length}</div>
+                                    <div class="stat-label">Niveaux</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${totalSessions}</div>
+                                    <div class="stat-label">Sessions</div>
+                                </div>
+                                <div class="stat-item">
+                                    <div class="stat-value">${completionRate}%</div>
+                                    <div class="stat-label">Complété</div>
+                                </div>
+                            </div>
+                            <div class="levels-section">
+                                ${renderLevels(training.levels, trainingIndex)}
+                            </div>
+                        </div>
+                        <div class="training-actions">
+                            <button class="btn btn-success btn-sm" onclick="openLevelModal(${trainingIndex})">+ Niveau</button>
+                            <button class="btn btn-warning btn-sm" onclick="editTraining(${trainingIndex})">Modifier</button>
+                            <button class="btn btn-danger btn-sm" onclick="deleteTraining(${trainingIndex})">Supprimer</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderLevels(levels, trainingIndex) {
+            if (levels.length === 0) {
+                return '<p style="color: #6b7280; text-align: center; padding: 1rem;">Aucun niveau créé</p>';
+            }
+
+            return levels.map((level, levelIndex) => {
+                const completed = level.sessions.filter(s => s.status === 'completed').length;
+                const total = level.sessions.length;
+                const badgeClass = level.name === 'Débutant' ? 'badge-beginner' :
+                    level.name === 'Intermédiaire' ? 'badge-intermediate' : 'badge-advanced';
+
+                return `
+                    <div class="level-item">
+                        <div class="level-header" onclick="toggleLevel(${trainingIndex}, ${levelIndex})">
+                            <div class="level-info">
+                                <span class="level-name">${level.name}</span>
+                                <span class="level-badge ${badgeClass}">${level.name}</span>
+                                <span class="level-progress">${completed}/${total} sessions</span>
+                            </div>
+                            <div class="level-controls">
+                                <button class="btn btn-success btn-sm" onclick="event.stopPropagation(); openSessionModal(${trainingIndex}, ${levelIndex})">+ Session</button>
+                                <button class="btn btn-warning btn-sm" onclick="event.stopPropagation(); editLevel(${trainingIndex}, ${levelIndex})">Modifier</button>
+                                <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); deleteLevel(${trainingIndex}, ${levelIndex})">Supprimer</button>
+                                <svg class="expand-icon" id="expand-${trainingIndex}-${levelIndex}" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path>
+                                </svg>
+                            </div>
+                        </div>
+                        <div class="level-content" id="level-${trainingIndex}-${levelIndex}">
+                            <div class="level-body">
+                                ${renderSessions(level.sessions, trainingIndex, levelIndex)}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderSessions(sessions, trainingIndex, levelIndex) {
+            if (sessions.length === 0) {
+                return '<p style="color: #6b7280;">Aucune session créée</p>';
+            }
+
+            return `
+                <div class="sessions-grid">
+                    ${sessions.map((session, sessionIndex) => `
+                        <div class="session-item ${session.status}">
+                            <div class="session-info">
+                                <div class="session-number">Session ${sessionIndex + 1}</div>
+                                <div class="session-title">${session.title}</div>
+                            </div>
+                            <div class="session-status">
+                                <span class="status-badge status-${session.status}">
+                                    ${session.status === 'completed' ? '✓ Terminée' : '⏳ En attente'}
+                                </span>
+                                <div class="session-actions">
+                                    <button class="btn btn-warning btn-sm" onclick="editSession(${trainingIndex}, ${levelIndex}, ${sessionIndex})">Modifier</button>
+                                    <button class="btn btn-danger btn-sm" onclick="deleteSession(${trainingIndex}, ${levelIndex}, ${sessionIndex})">Supprimer</button>
+                                </div>
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        function toggleLevel(trainingIndex, levelIndex) {
+            const content = document.getElementById(`level-${trainingIndex}-${levelIndex}`);
+            const icon = document.getElementById(`expand-${trainingIndex}-${levelIndex}`);
+
+            content.classList.toggle('expanded');
+            icon.classList.toggle('expanded');
+        }
+
+        // Training CRUD
+        function openTrainingModal() {
+            currentTrainingIndex = -1;
+            document.getElementById('trainingModalTitle').textContent = 'Nouvelle Formation';
+            document.getElementById('trainingForm').reset();
+            document.getElementById('trainingModal').classList.add('active');
+        }
+
+        function editTraining(index) {
+            currentTrainingIndex = index;
+            const training = trainings[index];
+
+            document.getElementById('trainingModalTitle').textContent = 'Modifier Formation';
+            document.getElementById('trainingName').value = training.name;
+            document.getElementById('trainingDescription').value = training.description;
+            document.getElementById('trainingDuration').value = training.duration;
+
+            document.getElementById('trainingModal').classList.add('active');
+        }
+
+        function saveTraining() {
+            const name = document.getElementById('trainingName').value;
+            const description = document.getElementById('trainingDescription').value;
+            const duration = document.getElementById('trainingDuration').value;
+
+            if (!name) {
+                alert('Veuillez remplir le nom de la formation');
+                return;
+            }
+
+            const trainingData = {
+                name,
+                description,
+                duration: parseInt(duration) || 0,
+                levels: currentTrainingIndex === -1 ? [] : trainings[currentTrainingIndex].levels
+            };
+
+            if (currentTrainingIndex === -1) {
+                trainingData.id = Date.now();
+                trainings.push(trainingData);
+            } else {
+                trainings[currentTrainingIndex] = { ...trainings[currentTrainingIndex], ...trainingData };
+            }
+
+            closeModal('trainingModal');
+            renderTrainings();
+        }
+
+        function deleteTraining(index) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette formation ?')) {
+                trainings.splice(index, 1);
+                renderTrainings();
+            }
+        }
+
+        // Level CRUD
+        function openLevelModal(trainingIndex) {
+            currentTrainingIndex = trainingIndex;
+            currentLevelIndex = -1;
+            document.getElementById('levelModalTitle').textContent = 'Nouveau Niveau';
+            document.getElementById('levelForm').reset();
+            document.getElementById('levelModal').classList.add('active');
+        }
+
+        function editLevel(trainingIndex, levelIndex) {
+            currentTrainingIndex = trainingIndex;
+            currentLevelIndex = levelIndex;
+            const level = trainings[trainingIndex].levels[levelIndex];
+
+            document.getElementById('levelModalTitle').textContent = 'Modifier Niveau';
+            document.getElementById('levelName').value = level.name;
+            document.getElementById('levelDescription').value = level.description;
+
+            document.getElementById('levelModal').classList.add('active');
+        }
+
+        function saveLevel() {
+            const name = document.getElementById('levelName').value;
+            const description = document.getElementById('levelDescription').value;
+
+            if (!name) {
+                alert('Veuillez sélectionner un niveau');
+                return;
+            }
+
+            const levelData = {
+                name,
+                description,
+                sessions: currentLevelIndex === -1 ? [] : trainings[currentTrainingIndex].levels[currentLevelIndex].sessions
+            };
+
+            if (currentLevelIndex === -1) {
+                levelData.id = Date.now();
+                trainings[currentTrainingIndex].levels.push(levelData);
+            } else {
+                trainings[currentTrainingIndex].levels[currentLevelIndex] = {
+                    ...trainings[currentTrainingIndex].levels[currentLevelIndex],
+                    ...levelData
+                };
+            }
+
+            closeModal('levelModal');
+            renderTrainings();
+        }
+
+        function deleteLevel(trainingIndex, levelIndex) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer ce niveau ?')) {
+                trainings[trainingIndex].levels.splice(levelIndex, 1);
+                renderTrainings();
+            }
+        }
+
+        // Session CRUD
+        function openSessionModal(trainingIndex, levelIndex) {
+            currentTrainingIndex = trainingIndex;
+            currentLevelIndex = levelIndex;
+            currentSessionIndex = -1;
+            document.getElementById('sessionModalTitle').textContent = 'Nouvelle Session';
+            document.getElementById('sessionForm').reset();
+            document.getElementById('sessionModal').classList.add('active');
+        }
+
+        function editSession(trainingIndex, levelIndex, sessionIndex) {
+            currentTrainingIndex = trainingIndex;
+            currentLevelIndex = levelIndex;
+            currentSessionIndex = sessionIndex;
+            const session = trainings[trainingIndex].levels[levelIndex].sessions[sessionIndex];
+
+            document.getElementById('sessionModalTitle').textContent = 'Modifier Session';
+            document.getElementById('sessionTitle').value = session.title;
+            document.getElementById('sessionStatus').value = session.status;
+            document.getElementById('sessionDescription').value = session.description || '';
+
+            document.getElementById('sessionModal').classList.add('active');
+        }
+
+        function saveSession() {
+            const title = document.getElementById('sessionTitle').value;
+            const status = document.getElementById('sessionStatus').value;
+            const description = document.getElementById('sessionDescription').value;
+
+            if (!title) {
+                alert('Veuillez remplir le titre de la session');
+                return;
+            }
+
+            const sessionData = {
+                title,
+                status,
+                description
+            };
+
+            if (currentSessionIndex === -1) {
+                sessionData.id = Date.now();
+                trainings[currentTrainingIndex].levels[currentLevelIndex].sessions.push(sessionData);
+            } else {
+                trainings[currentTrainingIndex].levels[currentLevelIndex].sessions[currentSessionIndex] = {
+                    ...trainings[currentTrainingIndex].levels[currentLevelIndex].sessions[currentSessionIndex],
+                    ...sessionData
+                };
+            }
+
+            closeModal('sessionModal');
+            renderTrainings();
+        }
+
+        function deleteSession(trainingIndex, levelIndex, sessionIndex) {
+            if (confirm('Êtes-vous sûr de vouloir supprimer cette session ?')) {
+                trainings[trainingIndex].levels[levelIndex].sessions.splice(sessionIndex, 1);
+                renderTrainings();
+            }
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        // Close modal when clicking outside
+        window.onclick = function (event) {
+            if (event.target.classList.contains('modal')) {
+                event.target.classList.remove('active');
+            }
+        }
+
+        // Close sidebar on mobile when clicking outside
+        document.addEventListener('click', function (event) {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.querySelector('.menu-toggle');
+
+            if (window.innerWidth <= 768 &&
+                sidebar.classList.contains('active') &&
+                !sidebar.contains(event.target) &&
+                !menuToggle.contains(event.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        // Initialize
+        renderTrainings();
+    </script>
 </body>
+
 </html>

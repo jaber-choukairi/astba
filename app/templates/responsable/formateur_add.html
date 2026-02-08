@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ajouter Formateur</title>
+</head>
+<body>
+  <h2>Ajouter un Formateur</h2>
+
+  <form method="post" action="/responsable/formateurs/add">
+    <label>Username</label><br/>
+    <input name="username" required /><br/><br/>
+
+    <label>Email</label><br/>
+    <input type="email" name="email" required /><br/><br/>
+
+    <label>Nom complet</label><br/>
+    <input name="full_name" required /><br/><br/>
+
+    <label>Mot de passe</label><br/>
+    <input type="password" name="password" required /><br/><br/>
+
+    <button type="submit">Créer</button>
+  </form>
+
+  <p><a href="/responsable/formateurs">Retour</a></p>
+</body>
+</html>

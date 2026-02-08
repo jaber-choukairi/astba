@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Détails Formation - ASTBA</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/responsable.css">
+    <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside id="sidebar" class="sidebar">
+            <div class="sidebar-header">
+                <div class="sidebar-logo">
+                    <div class="sidebar-logo-icon">A</div>
+                    <div class="sidebar-logo-text">
+                        <h1>ASTBA</h1>
+                        <p>Responsable de formations</p>
+                    </div>
+                </div>
+            </div>
+            <nav class="sidebar-nav">
+                <p class="sidebar-section-title">Menu Principal</p>
+                <a href="/responsable/dashboard" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="layout-dashboard"
+                            style="width:20px;height:20px;"></i></div>
+                    <span>Dashboard</span>
+                </a>
+                <a href="/responsable/formations" class="sidebar-link active">
+                    <div class="sidebar-link-icon"><i data-lucide="book-open" style="width:20px;height:20px;"></i></div>
+                    <span>Formations</span>
+                </a>
+                <a href="/responsable/affectations" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="users-round" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Affectations</span>
+                </a>
+                <a href="/responsable/suivi" class="sidebar-link">
+                    <div class="sidebar-link-icon"><i data-lucide="bar-chart-3" style="width:20px;height:20px;"></i>
+                    </div>
+                    <span>Suivi</span>
+                </a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <header class="navbar">
+                <div class="navbar-content">
+                    <div class="navbar-left">
+                        <div>
+                            <div class="navbar-title">{{ formation.title }}</div>
+                            <div class="navbar-subtitle">Gestion de la formation et des séances</div>
+                        </div>
+                    </div>
+                    <div class="navbar-right">
+                        <a href="/responsable/formations" class="btn btn-outline">
+                            <i data-lucide="arrow-left" style="width:18px;height:18px;"></i>
+                            <span>Retour</span>
+                        </a>
+                    </div>
+                </div>
+            </header>
+
+            <div class="content-area">
+                <!-- Info & Assignment Card -->
+                <div class="grid grid-cols-2 gap-md" style="margin-bottom:24px;">
+                    <div class="card p-md">
+                        <h3 class="text-lg font-semibold mb-sm">Informations</h3>
+                        <p class="text-gray-500 mb-md">{{ formation.description }}</p>
+                        <div class="grid grid-cols-2 gap-sm">
+                            <div>
+                                <span class="text-sm text-gray-500 block">Durée</span>
+                                <span class="font-medium">{{ formation.duration_hours }} heures</span>
+                            </div>
+                            <div>
+                                <span class="text-sm text-gray-500 block">Création</span>
+                                <span class="font-medium">{{ formation.created_at.strftime('%d %b %Y') }}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="card p-md">
+                        <h3 class="text-lg font-semibold mb-sm">Affectation Formateur</h3>
+                        <form action="/responsable/formations/{{ formation.id }}/formateur" method="POST"
+                            class="flex gap-md items-end">
+                            <div class="form-group flex-1">
+                                <label class="form-label">Formateur Responsable</label>
+                                <select name="formateur_id" class="form-control">
+                                    <option value="">-- Sélectionner --</option>
+                                    {% for fm in formateurs %}
+                                    <option value="{{ fm.id }}" {% if formation.formateur_id==fm.id %}selected{% endif
+                                        %}>
+                                        {{ fm.full_name or fm.username }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <button type="submit" class="btn btn-primary mb-md">Assigner</button>
+                        </form>
+                        {% if formation.formateur %}
+                        <div class="flex items-center gap-md mt-md p-sm bg-gray-50 rounded">
+                            <div
+                                class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center text-blue-700 font-bold">
+                                {{ formation.formateur.username[0]|upper }}
+                            </div>
+                            <div>
+                                <div class="font-medium">{{ formation.formateur.full_name }}</div>
+                                <div class="text-sm text-gray-500">{{ formation.formateur.email }}</div>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- Levels & Sessions -->
+                <h3 class="text-xl font-bold mb-md">Programme par Niveau</h3>
+                <div class="grid grid-cols-1 gap-lg">
+                    {% for niveau in niveaux %}
+                    <div class="card">
+                        <div class="card-header flex justify-between items-center bg-gray-50 p-md border-b">
+                            <div>
+                                <h4 class="font-semibold text-lg">{{ niveau.name }}</h4>
+                                <p class="text-sm text-gray-500">{{ niveau.seances|length }} séances programmées</p>
+                            </div>
+                            <button onclick="openSeanceModal('{{ niveau.id }}')" class="btn btn-sm btn-outline">
+                                <i data-lucide="plus" style="width:16px;height:16px;"></i> Ajouter Séance
+                            </button>
+                        </div>
+                        <div class="p-md">
+                            {% if niveau.seances %}
+                            <table class="table w-full">
+                                <thead>
+                                    <tr>
+                                        <th class="text-left">Titre</th>
+                                        <th class="text-left">Date</th>
+                                        <th class="text-left">Durée</th>
+                                        <th class="text-left">Lieu</th>
+                                        <th class="text-left">Statut</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for seance in niveau.seances %}
+                                    <tr>
+                                        <td>{{ seance.title }}</td>
+                                        <td>{{ seance.date.strftime('%d/%m/%Y %H:%M') }}</td>
+                                        <td>{{ seance.duration_minutes }} min</td>
+                                        <td>{{ seance.location }}</td>
+                                        <td><span class="badge badge-outline">{{ seance.state }}</span></td>
+                                    </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                            {% else %}
+                            <p class="text-gray-500 text-center py-md">Aucune séance planifiée pour ce niveau.</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% endfor %}
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Session Modal -->
+    <div id="seanceModal" class="modal"
+        style="display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.5);z-index:1000;align-items:center;justify-content:center;">
+        <div class="modal-content bg-white rounded-lg p-lg w-full max-w-md">
+            <h3 class="text-lg font-bold mb-md">Nouvelle Séance</h3>
+            <form id="seanceForm" method="POST">
+                <div class="form-group mb-md">
+                    <label class="block mb-sm font-medium">Titre</label>
+                    <input type="text" name="title" class="form-control w-full" required>
+                </div>
+                <div class="form-group mb-md">
+                    <label class="block mb-sm font-medium">Date et Heure</label>
+                    <input type="datetime-local" name="date" class="form-control w-full" required>
+                </div>
+                <div class="grid grid-cols-2 gap-md mb-md">
+                    <div>
+                        <label class="block mb-sm font-medium">Durée (min)</label>
+                        <input type="number" name="duration" class="form-control w-full" value="60">
+                    </div>
+                    <div>
+                        <label class="block mb-sm font-medium">Lieu</label>
+                        <input type="text" name="location" class="form-control w-full" value="Salle A">
+                    </div>
+                </div>
+                <div class="flex justify-end gap-md">
+                    <button type="button" onclick="closeSeanceModal()" class="btn btn-outline">Annuler</button>
+                    <button type="submit" class="btn btn-primary">Créer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        lucide.createIcons();
+        function openSeanceModal(niveauId) {
+            document.getElementById('seanceModal').style.display = 'flex';
+            document.getElementById('seanceForm').action = "/responsable/niveaux/" + niveauId + "/seances";
+        }
+        function closeSeanceModal() {
+            document.getElementById('seanceModal').style.display = 'none';
+        }
+    </script>
+</body>
+
+</html>

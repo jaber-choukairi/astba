@@ -1,18 +1,990 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fr">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Tableau de Bord Formateur - ASTAB</title>
-    <link rel="stylesheet" href="/static/css/style.css">
+    <title>ASTBA - Dashboard Formateur</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+        }
+
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            width: 250px;
+            background-color: #1E3A8A;
+            color: white;
+            padding: 2rem 0;
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 100;
+            transition: transform 0.3s ease;
+        }
+
+        .logo {
+            padding: 0 1.5rem 2rem;
+            font-size: 1.5rem;
+            font-weight: bold;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .logo-icon {
+            width: 32px;
+            height: 32px;
+            background-color: #FACC15;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .nav-item {
+            padding: 1rem 1.5rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            color: rgba(255, 255, 255, 0.8);
+        }
+
+        .nav-item:hover {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: white;
+        }
+
+        .nav-item.active {
+            background-color: rgba(250, 204, 21, 0.2);
+            color: #FACC15;
+            border-right: 4px solid #FACC15;
+        }
+
+        .nav-icon {
+            width: 20px;
+            height: 20px;
+        }
+
+        /* Main Content */
+        .main-content {
+            margin-left: 250px;
+            flex: 1;
+            padding: 2rem;
+            width: calc(100% - 250px);
+        }
+
+        /* Header */
+        .header {
+            margin-bottom: 2rem;
+        }
+
+        .header-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.5rem;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .header h1 {
+            color: #1E3A8A;
+            font-size: 2rem;
+        }
+
+        .header-date {
+            color: #6b7280;
+            font-size: 0.95rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .welcome-message {
+            color: #6b7280;
+            font-size: 1rem;
+        }
+
+        /* Summary Cards */
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .summary-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .summary-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .summary-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: linear-gradient(180deg, #1E3A8A 0%, #2563eb 100%);
+        }
+
+        .summary-card.yellow::before {
+            background: linear-gradient(180deg, #FACC15 0%, #fbbf24 100%);
+        }
+
+        .summary-card.green::before {
+            background: linear-gradient(180deg, #10b981 0%, #059669 100%);
+        }
+
+        .summary-card.purple::before {
+            background: linear-gradient(180deg, #8b5cf6 0%, #7c3aed 100%);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .card-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .card-icon.blue {
+            background-color: rgba(30, 58, 138, 0.1);
+            color: #1E3A8A;
+        }
+
+        .card-icon.yellow {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: #FACC15;
+        }
+
+        .card-icon.green {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .card-icon.purple {
+            background-color: rgba(139, 92, 246, 0.1);
+            color: #8b5cf6;
+        }
+
+        .card-content h3 {
+            font-size: 0.875rem;
+            color: #6b7280;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+        }
+
+        .card-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: #1E3A8A;
+        }
+
+        .card-footer {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            margin-top: 0.75rem;
+        }
+
+        .trend-up {
+            color: #10b981;
+        }
+
+        .trend-down {
+            color: #ef4444;
+        }
+
+        .trend-neutral {
+            color: #6b7280;
+        }
+
+        /* Charts Section */
+        .charts-section {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .chart-card {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .chart-legend {
+            display: flex;
+            gap: 1rem;
+            font-size: 0.875rem;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .legend-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+        }
+
+        /* Progress Bars */
+        .progress-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1.25rem;
+        }
+
+        .progress-item {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .progress-label {
+            font-size: 0.875rem;
+            color: #374151;
+            font-weight: 500;
+        }
+
+        .progress-value {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background-color: #e5e7eb;
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .progress-fill.blue {
+            background: linear-gradient(90deg, #1E3A8A 0%, #2563eb 100%);
+        }
+
+        .progress-fill.yellow {
+            background: linear-gradient(90deg, #FACC15 0%, #fbbf24 100%);
+        }
+
+        .progress-fill.green {
+            background: linear-gradient(90deg, #10b981 0%, #059669 100%);
+        }
+
+        /* Attendance Chart */
+        .attendance-chart {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            height: 200px;
+            gap: 0.5rem;
+            padding: 1rem 0;
+        }
+
+        .bar-container {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .bar {
+            width: 100%;
+            background: linear-gradient(180deg, #1E3A8A 0%, #2563eb 100%);
+            border-radius: 4px 4px 0 0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .bar:hover {
+            background: linear-gradient(180deg, #2563eb 0%, #1E3A8A 100%);
+            transform: scaleY(1.05);
+        }
+
+        .bar-label {
+            font-size: 0.75rem;
+            color: #6b7280;
+            font-weight: 500;
+        }
+
+        /* Activity Table */
+        .activity-section {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .activity-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .activity-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1E3A8A;
+        }
+
+        .view-all-btn {
+            color: #1E3A8A;
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+            transition: all 0.3s ease;
+        }
+
+        .view-all-btn:hover {
+            color: #2563eb;
+        }
+
+        .activity-list {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 1rem;
+            background-color: #f9fafb;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .activity-item:hover {
+            background-color: #f3f4f6;
+        }
+
+        .activity-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        .activity-icon.present {
+            background-color: rgba(16, 185, 129, 0.1);
+            color: #10b981;
+        }
+
+        .activity-icon.absent {
+            background-color: rgba(239, 68, 68, 0.1);
+            color: #ef4444;
+        }
+
+        .activity-icon.completed {
+            background-color: rgba(250, 204, 21, 0.1);
+            color: #FACC15;
+        }
+
+        .activity-details {
+            flex: 1;
+        }
+
+        .activity-name {
+            font-weight: 600;
+            color: #1E3A8A;
+            font-size: 0.95rem;
+        }
+
+        .activity-description {
+            font-size: 0.875rem;
+            color: #6b7280;
+            margin-top: 0.25rem;
+        }
+
+        .activity-time {
+            font-size: 0.75rem;
+            color: #9ca3af;
+            white-space: nowrap;
+        }
+
+        /* Quick Actions */
+        .quick-actions {
+            background: white;
+            padding: 1.5rem;
+            border-radius: 12px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            margin-bottom: 2rem;
+        }
+
+        .quick-actions-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: #1E3A8A;
+            margin-bottom: 1rem;
+        }
+
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 1rem;
+        }
+
+        .quick-action-btn {
+            padding: 1rem;
+            border: 2px dashed #e5e7eb;
+            border-radius: 8px;
+            background: #fafafa;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .quick-action-btn:hover {
+            border-color: #1E3A8A;
+            background-color: rgba(30, 58, 138, 0.05);
+            transform: translateY(-2px);
+        }
+
+        .quick-action-icon {
+            font-size: 1.5rem;
+        }
+
+        .quick-action-text {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: #374151;
+        }
+
+        /* Mobile Menu Toggle */
+        .menu-toggle {
+            display: none;
+            position: fixed;
+            top: 1rem;
+            left: 1rem;
+            z-index: 200;
+            background-color: #1E3A8A;
+            color: white;
+            border: none;
+            padding: 0.75rem;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 1024px) {
+            .charts-section {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.active {
+                transform: translateX(0);
+            }
+
+            .main-content {
+                margin-left: 0;
+                width: 100%;
+                padding: 1rem;
+            }
+
+            .menu-toggle {
+                display: block;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+                margin-top: 3rem;
+            }
+
+            .summary-cards {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+
+            .summary-card {
+                padding: 1rem;
+            }
+
+            .card-value {
+                font-size: 1.5rem;
+            }
+
+            .quick-actions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .activity-item {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .summary-cards {
+                grid-template-columns: 1fr;
+            }
+
+            .header-top {
+                flex-direction: column;
+                align-items: flex-start;
+            }
+        }
+
+        /* Illustration Decorations */
+        .illustration {
+            position: absolute;
+            opacity: 0.05;
+            pointer-events: none;
+        }
+
+        .illustration.books {
+            right: -20px;
+            bottom: -20px;
+            font-size: 80px;
+        }
+
+        .illustration.chart {
+            right: 10px;
+            top: 10px;
+            font-size: 60px;
+        }
+    </style>
 </head>
 <body>
-    <div class="dashboard-container">
-        <h1>Tableau de Bord Formateur</h1>
-        <div class="dashboard-content">
-            <!-- TODO: Add dashboard content -->
-        </div>
+    <div class="container">
+        <!-- Mobile Menu Toggle -->
+        <button class="menu-toggle" onclick="toggleSidebar()">
+            ☰
+        </button>
+
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="logo">
+                <div class="logo-icon">📚</div>
+                <span>ASTBA</span>
+            </div>
+            <nav>
+                <div class="nav-item active">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path>
+                    </svg>
+                    <span>Dashboard</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                    <span>Formations</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"></path>
+                    </svg>
+                    <span>Présences</span>
+                </div>
+                <div class="nav-item">
+                    <svg class="nav-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <span>Élèves</span>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Header -->
+            <div class="header">
+                <div class="header-top">
+                    <div>
+                        <h1>Tableau de Bord</h1>
+                        <p class="welcome-message">Bienvenue, Formateur! Voici un aperçu de vos activités</p>
+                    </div>
+                    <div class="header-date">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path>
+                        </svg>
+                        <span>Samedi, 07 Février 2026</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Summary Cards -->
+            <div class="summary-cards">
+                <div class="summary-card">
+                    <div class="card-header">
+                        <div class="card-content">
+                            <h3>Total Élèves</h3>
+                            <div class="card-value">47</div>
+                        </div>
+                        <div class="card-icon blue">
+                            👥
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="trend-up">↑ 12%</span>
+                        <span class="trend-neutral">vs le mois dernier</span>
+                    </div>
+                    <div class="illustration books">📚</div>
+                </div>
+
+                <div class="summary-card yellow">
+                    <div class="card-header">
+                        <div class="card-content">
+                            <h3>Formations Actives</h3>
+                            <div class="card-value">8</div>
+                        </div>
+                        <div class="card-icon yellow">
+                            📖
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="trend-up">↑ 3</span>
+                        <span class="trend-neutral">nouvelles ce mois</span>
+                    </div>
+                    <div class="illustration chart">📊</div>
+                </div>
+
+                <div class="summary-card green">
+                    <div class="card-header">
+                        <div class="card-content">
+                            <h3>Niveaux Complétés</h3>
+                            <div class="card-value">24</div>
+                        </div>
+                        <div class="card-icon green">
+                            ✓
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="trend-up">↑ 8</span>
+                        <span class="trend-neutral">cette semaine</span>
+                    </div>
+                </div>
+
+                <div class="summary-card purple">
+                    <div class="card-header">
+                        <div class="card-content">
+                            <h3>Certifications En Attente</h3>
+                            <div class="card-value">5</div>
+                        </div>
+                        <div class="card-icon purple">
+                            🏆
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <span class="trend-down">↓ 2</span>
+                        <span class="trend-neutral">vs la semaine dernière</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Actions -->
+            <div class="quick-actions">
+                <h2 class="quick-actions-title">Actions Rapides</h2>
+                <div class="quick-actions-grid">
+                    <div class="quick-action-btn">
+                        <div class="quick-action-icon">✓</div>
+                        <div class="quick-action-text">Marquer Présences</div>
+                    </div>
+                    <div class="quick-action-btn">
+                        <div class="quick-action-icon">👤</div>
+                        <div class="quick-action-text">Ajouter Élève</div>
+                    </div>
+                    <div class="quick-action-btn">
+                        <div class="quick-action-icon">📚</div>
+                        <div class="quick-action-text">Nouvelle Formation</div>
+                    </div>
+                    <div class="quick-action-btn">
+                        <div class="quick-action-icon">📊</div>
+                        <div class="quick-action-text">Voir Rapports</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Charts Section -->
+            <div class="charts-section">
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h2 class="chart-title">Présences de la Semaine</h2>
+                        <div class="chart-legend">
+                            <div class="legend-item">
+                                <div class="legend-dot" style="background-color: #1E3A8A;"></div>
+                                <span>Présents</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="attendance-chart">
+                        <div class="bar-container">
+                            <div class="bar" style="height: 85%;"></div>
+                            <div class="bar-label">Lun</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 92%;"></div>
+                            <div class="bar-label">Mar</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 78%;"></div>
+                            <div class="bar-label">Mer</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 95%;"></div>
+                            <div class="bar-label">Jeu</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 88%;"></div>
+                            <div class="bar-label">Ven</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 65%;"></div>
+                            <div class="bar-label">Sam</div>
+                        </div>
+                        <div class="bar-container">
+                            <div class="bar" style="height: 45%;"></div>
+                            <div class="bar-label">Dim</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <div class="chart-header">
+                        <h2 class="chart-title">Progression par Niveau</h2>
+                    </div>
+                    <div class="progress-list">
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <span class="progress-label">Débutant</span>
+                                <span class="progress-value">85%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill blue" style="width: 85%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <span class="progress-label">Intermédiaire</span>
+                                <span class="progress-value">68%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill yellow" style="width: 68%;"></div>
+                            </div>
+                        </div>
+                        <div class="progress-item">
+                            <div class="progress-header">
+                                <span class="progress-label">Avancé</span>
+                                <span class="progress-value">42%</span>
+                            </div>
+                            <div class="progress-bar">
+                                <div class="progress-fill green" style="width: 42%;"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="activity-section">
+                <div class="activity-header">
+                    <h2 class="activity-title">Activités Récentes</h2>
+                    <div class="view-all-btn">
+                        Voir tout
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"></path>
+                        </svg>
+                    </div>
+                </div>
+                <div class="activity-list">
+                    <div class="activity-item">
+                        <div class="activity-icon present">✓</div>
+                        <div class="activity-details">
+                            <div class="activity-name">Sophie Martin</div>
+                            <div class="activity-description">Présence marquée - Session HTML/CSS</div>
+                        </div>
+                        <div class="activity-time">Il y a 15 min</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon completed">🎓</div>
+                        <div class="activity-details">
+                            <div class="activity-name">Lucas Dubois</div>
+                            <div class="activity-description">Niveau Débutant complété</div>
+                        </div>
+                        <div class="activity-time">Il y a 1h</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon present">✓</div>
+                        <div class="activity-details">
+                            <div class="activity-name">Emma Bernard</div>
+                            <div class="activity-description">Présence marquée - Session React</div>
+                        </div>
+                        <div class="activity-time">Il y a 2h</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon absent">✗</div>
+                        <div class="activity-details">
+                            <div class="activity-name">Thomas Petit</div>
+                            <div class="activity-description">Absence marquée - Session JavaScript</div>
+                        </div>
+                        <div class="activity-time">Il y a 3h</div>
+                    </div>
+                    <div class="activity-item">
+                        <div class="activity-icon present">✓</div>
+                        <div class="activity-details">
+                            <div class="activity-name">Marie Leroy</div>
+                            <div class="activity-description">Présence marquée - Session CSS Avancé</div>
+                        </div>
+                        <div class="activity-time">Il y a 4h</div>
+                    </div>
+                </div>
+            </div>
+        </main>
     </div>
-    <script src="/static/js/formateur.js"></script>
+
+    <script>
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('active');
+        }
+
+        // Close sidebar on mobile when clicking outside
+        document.addEventListener('click', function(event) {
+            const sidebar = document.getElementById('sidebar');
+            const menuToggle = document.querySelector('.menu-toggle');
+            
+            if (window.innerWidth <= 768 && 
+                sidebar.classList.contains('active') && 
+                !sidebar.contains(event.target) && 
+                !menuToggle.contains(event.target)) {
+                sidebar.classList.remove('active');
+            }
+        });
+
+        // Animate progress bars on load
+        window.addEventListener('load', function() {
+            const progressFills = document.querySelectorAll('.progress-fill');
+            progressFills.forEach(fill => {
+                const width = fill.style.width;
+                fill.style.width = '0';
+                setTimeout(() => {
+                    fill.style.width = width;
+                }, 100);
+            });
+        });
+
+        // Add hover effect to bars
+        const bars = document.querySelectorAll('.bar');
+        bars.forEach(bar => {
+            bar.addEventListener('mouseenter', function() {
+                const container = this.parentElement;
+                const label = container.querySelector('.bar-label');
+                const height = this.style.height;
+                
+                // Create tooltip
+                const tooltip = document.createElement('div');
+                tooltip.style.cssText = `
+                    position: absolute;
+                    top: -30px;
+                    left: 50%;
+                    transform: translateX(-50%);
+                    background: #1E3A8A;
+                    color: white;
+                    padding: 4px 8px;
+                    border-radius: 4px;
+                    font-size: 12px;
+                    white-space: nowrap;
+                `;
+                tooltip.textContent = height;
+                container.style.position = 'relative';
+                container.appendChild(tooltip);
+                
+                this.addEventListener('mouseleave', function() {
+                    tooltip.remove();
+                }, { once: true });
+            });
+        });
+    </script>
 </body>
 </html>
